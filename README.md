@@ -114,7 +114,9 @@ The `LOCF` and `LOCM` graphics are displayed until the corresponding superstar i
 
 **Main menu background components**
 
-![Menu background components](WCW_menu_backgrounds.png)
+![Stride-corrected menu background components](male%20%2B%20%20female%20stride%20correction.png)
+
+Corrected background components include the credits screen, crowd and metal textures, and male and female wireframe graphics.
 
 **Frontend texture stride correction — before and after**
 
