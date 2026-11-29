@@ -116,6 +116,14 @@ The `LOCF` and `LOCM` graphics are displayed until the corresponding superstar i
 
 ![Menu background components](WCW_menu_backgrounds.png)
 
+## Future Graphics and Model Enhancements
+
+![AI-generated visual evolution concept from PS1 through hypothetical PS6 and 16K](WCW%20Backstage%20Assault_%20Visual%20Evolution.png)
+
+*AI-generated concept artwork, not actual gameplay or implemented models. Polygon budgets and hypothetical PS6 specifications are illustrative.*
+
+The current development target is PS1–PS3-style model quality, with independently selectable rendering resolutions from 1080p through 16K (15,360 × 8,640), subject to hardware capabilities. Priorities include accurate original textures and palettes, model assembly, skeletal rigging, individual animation repairs, improved collision detection and optional enhanced models. These features remain research and development goals.
+
 ## Downloads
 
 [Windows x64 experimental pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) — automated compilation and release publishing verified; gameplay testing of the published build remains pending.
