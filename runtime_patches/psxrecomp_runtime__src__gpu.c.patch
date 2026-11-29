@@ -1,0 +1,43 @@
+--- a/runtime/src/gpu.c
++++ b/runtime/src/gpu.c
+@@ -6649,8 +6649,40 @@
+ /* Execute a fully-collected GP0 command */
+ static void gp0_dispatch_command(uint8_t opcode);
+ 
++/* WCW opt-in native GP0 packet trace, capped at 250000 records. */
++static void wcw_frontend_trace(uint8_t op) {
++    static int enabled = -1;
++    static FILE *out;
++    static unsigned seq;
++    if (enabled < 0) {
++        const char *e = getenv("WCW_FRONTEND_TRACE");
++        enabled = e && strcmp(e, "1") == 0;
++    }
++    if (!enabled || seq >= 250000u) return;
++    if (!((op >= 0x20 && op <= 0xDF) || (op >= 0xE1 && op <= 0xE6) || op == 2)) return;
++    if (!out) {
++        out = fopen("wcw-frontend-gp0.csv", "w");
++        if (!out) { enabled = 0; return; }
++        fprintf(out,"seq,frame,opcode,source,offset_x,offset_y,page_x,page_y,depth,blend,clip_left,clip_top,clip_right,clip_bottom,word_count");
++        for (int i=0;i<16;i++) fprintf(out,",w%d",i);
++        fputc('\n',out);
++    }
++    fprintf(out,"%u,%llu,%02X,%08X,%d,%d,%u,%u,%u,%u,%u,%u,%u,%u,%d",seq++,
++        (unsigned long long)s_frame_count,(unsigned)op,(unsigned)gp0_cmd_source_addr,
++        (int)draw_offset_x,(int)draw_offset_y,(unsigned)texpage_x,(unsigned)texpage_y,
++        (unsigned)texpage_colors,(unsigned)semi_transparency,(unsigned)draw_area_left,
++        (unsigned)draw_area_top,(unsigned)draw_area_right,(unsigned)draw_area_bottom,gp0_words_needed);
++    for (int i=0;i<16;i++) {
++        if (i<gp0_words_needed) fprintf(out,",%08X",(unsigned)gp0_cmd_buf[i]);
++        else fputc(',',out);
++    }
++    fputc('\n',out);
++    if ((seq & 255u)==0 || seq==250000u) fflush(out);
++}
++
+ static void gp0_execute_command(void) {
+     uint8_t opcode = (gp0_cmd_buf[0] >> 24) & 0xFF;
++    wcw_frontend_trace(opcode);
+     gp0_opcode_count[opcode]++;
+     gp0_ring_record(gp0_cmd_buf, gp0_words_needed);
+     extern void ws_bg_phase_note(uint32_t op);
