@@ -209,6 +209,35 @@ AI-generated arena concepts, not implemented gameplay. Backstage Assault already
 
 The Tower of Doom concept uses lightweight tubular framing, angled ladders and visible structural sway inspired by the original footage. The Doomsday Cage uses a rectangular scaffold-like tower with fighting compartments, while the Triple Cage uses progressively smaller heavy-truss enclosures. Historical dimensions and exact access geometry remain approximate.
 
+## Proposed Scaffold Match
+
+![1991 WCW Scaffold Match — AI-generated arena concept](1991%20WCW%20Scaffold%20Showdown.png)
+
+Unlike a conventional wrestling match or steel cage match, the Scaffold Match takes place on a narrow elevated wooden platform suspended above the ring. The 1991 design features a continuous wooden fighting surface on a shallow steel lattice frame, thin scaffold towers, overhead suspension cables near both ends and small guarded landing platforms. The central fighting surface has no protective railings. Its suspended construction allows the platform to sway and shake, introducing balance, height and environmental movement as unique gameplay challenges.
+
+### Match rule variants
+
+| Variant | Victory condition |
+| --- | --- |
+| Classic Scaffold Match | Force the opponent off the elevated platform. In tag-team matches, eliminate the opposing team. |
+| Capture the Flag | Retrieve the opposing team's flag and return it to your own end of the scaffold. Throwing an opponent off is not required. |
+
+### Historical NWA / WCW events
+
+| Event | Date | Participants | Variant |
+| --- | --- | --- | --- |
+| NWA Starrcade: Night of the Skywalkers | November 27, 1986 | The Road Warriors vs. The Midnight Express | Classic |
+| NWA Starrcade | November 26, 1987 | The Rock 'n' Roll Express vs. The Midnight Express | Classic |
+| WCW The Great American Bash | July 14, 1991 | Bobby Eaton & P.N. News vs. Stunning Steve Austin & Terrance Taylor | Capture the Flag |
+
+The 1986 and 1987 events were promoted by Jim Crockett Promotions during its NWA era, before Ted Turner's 1988 acquisition. The 1991 match took place during WCW's NWA-affiliated era. [Historical footage of the 1991 match](https://www.wwe.com/videos/bobby-eaton-pn-news-vs-steve-ausin-terry-taylor-scaffold-match-the-great-american-bash-1991).
+
+### Proposed gameplay physics
+
+Existing Backstage Assault climbing and falling animations could be adapted for scaffold traversal. The wooden deck and steel base would move together as a suspended rigid body, with sway, pitch and roll responding to wrestler movement and impacts. Balance recovery, edge hanging, moving-platform collision, AI navigation and both victory conditions require new development and testing.
+
+The illustration is AI-generated concept artwork inspired by the 1991 footage, not implemented gameplay. Exact historical dimensions and suspension attachment geometry remain approximate.
+
 ## Downloads
 
 [Windows x64 experimental pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) — automated compilation and release publishing verified; gameplay testing of the published build remains pending.
