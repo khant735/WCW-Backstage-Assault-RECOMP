@@ -166,10 +166,6 @@ AI-generated visual references for potential customisation options, not official
 
 ![Uploaded concept artwork 1](31da7fca-ee62-48e3-9033-6e42abad9fc0.png)
 
-![Uploaded concept artwork 2](50d50e4e-967a-4003-9fae-99865192f0a0.png)
-
-![Uploaded concept artwork 3](c485ab73-f696-437b-be00-62cb169f60b8.png)
-
 ![Uploaded concept artwork 4](ccfa8767-cee6-4575-8e88-d7705cdfd9d4.png)
 
 ![Uploaded concept artwork 5](f405c199-c9e6-4747-b124-e0cbc8f1ddec.png)
