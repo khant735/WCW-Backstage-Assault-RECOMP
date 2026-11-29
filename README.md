@@ -196,6 +196,8 @@ These individual concept illustrations are not verified renders of original game
 
 ## Proposed multi-level cage matches
 
+![WCW multi-level cage variants — Tower of Doom, Doomsday Cage and Triple Cage](WCW%20Multi-Level%20Cage%20Variants%20Compared%20%281%29.png)
+
 AI-generated arena concepts, not implemented gameplay. Backstage Assault already features climbing physics and character climbing animations that could be reused and adapted for cage walls and vertical traversal. Multi-level collision, ladder alignment, trapdoors, cage sway, AI navigation and match-specific rules still require development and testing.
 
 | Cage | Historical event | Rules |
