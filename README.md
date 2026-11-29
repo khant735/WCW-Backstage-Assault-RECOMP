@@ -146,6 +146,36 @@ The current development target is PS1–PS3-style model quality, with independen
 
 ![Goldberg — blood effects concept — AI-generated visual evolution concept](Goldberg_%20Model%20Evolution%20Showcase.png)
 
+**Bret Hart**
+
+![Bret Hart — AI-generated visual evolution concept](Bret%20Hart%20Visual%20Evolution%20Showcase.png)
+
+### Expanded Create-A-Superstar (CAW) concepts
+
+AI-generated visual references for potential customisation options, not official roster additions, implemented models or gameplay screenshots.
+
+**The Black Scorpion**
+
+![Black Scorpion CAW concept](Black%20Scorpion%20Visual%20Evolution%20Showcase.png)
+
+**The Shockmaster**
+
+![Shockmaster CAW concept](WCW%20Shockmaster%20CAW%20Visual%20Showcase.png)
+
+**Additional uploaded concept artwork**
+
+![Uploaded concept artwork 1](31da7fca-ee62-48e3-9033-6e42abad9fc0.png)
+
+![Uploaded concept artwork 2](50d50e4e-967a-4003-9fae-99865192f0a0.png)
+
+![Uploaded concept artwork 3](c485ab73-f696-437b-be00-62cb169f60b8.png)
+
+![Uploaded concept artwork 4](ccfa8767-cee6-4575-8e88-d7705cdfd9d4.png)
+
+![Uploaded concept artwork 5](f405c199-c9e6-4747-b124-e0cbc8f1ddec.png)
+
+![Uploaded concept artwork 6](4960815c-32d1-4564-a43b-7c94039d7ed2.png)
+
 These individual concept illustrations are not verified renders of original game assets. Blood effects, model detail and resolution comparisons are illustrative.
 
 ## Downloads
