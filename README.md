@@ -124,6 +124,30 @@ The `LOCF` and `LOCM` graphics are displayed until the corresponding superstar i
 
 The current development target is PS1–PS3-style model quality, with independently selectable rendering resolutions from 1080p through 16K (15,360 × 8,640), subject to hardware capabilities. Priorities include accurate original textures and palettes, model assembly, skeletal rigging, individual animation repairs, improved collision detection and optional enhanced models. These features remain research and development goals.
 
+### Wrestler visual evolution showcases
+
+**Vampiro**
+
+![Vampiro — AI-generated visual evolution concept](Vampiro%E2%80%99s%20Visual%20Evolution%20Showcase.png)
+
+**Bam Bam Bigelow**
+
+![Bam Bam Bigelow — AI-generated visual evolution concept](Bam%20Bam%20Bigelow%20Visual%20Evolution%20Showcase.png)
+
+**Lance Storm**
+
+![Lance Storm — AI-generated visual evolution concept](Lance%20Storm%20Visual%20Evolution%20Showcase.png)
+
+**Surfer Sting**
+
+![Surfer Sting — AI-generated visual evolution concept](Surfer%20Sting%20Model%20Evolution%20Showcase.png)
+
+**Goldberg — blood effects concept**
+
+![Goldberg — blood effects concept — AI-generated visual evolution concept](Goldberg_%20Model%20Evolution%20Showcase.png)
+
+These individual concept illustrations are not verified renders of original game assets. Blood effects, model detail and resolution comparisons are illustrative.
+
 ## Downloads
 
 [Windows x64 experimental pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) — automated compilation and release publishing verified; gameplay testing of the published build remains pending.
