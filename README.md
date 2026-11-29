@@ -194,6 +194,19 @@ AI-generated Create-A-Superstar concepts inspired by classic television characte
 
 These individual concept illustrations are not verified renders of original game assets. Blood effects, model detail and resolution comparisons are illustrative.
 
+## Proposed multi-level cage matches
+
+AI-generated arena concepts, not implemented gameplay. Backstage Assault already features climbing physics and character climbing animations that could be reused and adapted for cage walls and vertical traversal. Multi-level collision, ladder alignment, trapdoors, cage sway, AI navigation and match-specific rules still require development and testing.
+
+| Cage | Historical event | Rules |
+| --- | --- | --- |
+| Tower of Doom | NWA Great American Bash — July 10, 1988 | Two teams of five enter the upper cage at intervals. Wrestlers descend through timed trapdoor openings and escape through the bottom cage; the first team to get all members out wins. |
+| Doomsday Cage | WCW Uncensored — March 24, 1996 | Hulk Hogan and Randy Savage battle successive groups of opponents in a multi-level handicap gauntlet, progressing from the top down. The original match ultimately ended with a pinfall. |
+| Triple Cage | WCW Slamboree — May 7, 2000 | Three-way championship match: climb from the ring through the middle hardcore cage and upper guitar cage to retrieve the suspended championship belt. |
+| Triple Cage (WarGames 2000: Russo's Revenge) | WCW Monday Nitro — September 4, 2000 | Modified multi-participant championship match: retrieve the belt from above and escape through the bottom cage with it. |
+
+The Tower of Doom concept uses lightweight tubular framing, angled ladders and visible structural sway inspired by the original footage. The Doomsday Cage uses a rectangular scaffold-like tower with fighting compartments, while the Triple Cage uses progressively smaller heavy-truss enclosures. Historical dimensions and exact access geometry remain approximate.
+
 ## Downloads
 
 [Windows x64 experimental pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) — automated compilation and release publishing verified; gameplay testing of the published build remains pending.
