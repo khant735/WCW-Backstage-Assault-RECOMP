@@ -116,6 +116,12 @@ The `LOCF` and `LOCM` graphics are displayed until the corresponding superstar i
 
 ![Menu background components](WCW_menu_backgrounds.png)
 
+**Frontend texture stride correction — before and after**
+
+![Texture stride comparison](texture_stride_comparison.png)
+
+The comparison shows the original extraction on the left and stride-corrected textures on the right. Correcting the row stride removes diagonal shearing caused by interpreting stored texture rows with the wrong pitch, restoring menu labels, arena previews, buttons and other frontend graphics. These are original PlayStation textures extracted from `FE_MAIN.BIG`, not AI-generated replacements or HD upscales. This demonstrates an extraction correction, not confirmation of in-game texture replacement.
+
 ## Future Graphics and Model Enhancements
 
 ![AI-generated visual evolution concept from PS1 through hypothetical PS6 and 16K](WCW%20Backstage%20Assault_%20Visual%20Evolution.png)
