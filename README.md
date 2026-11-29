@@ -172,6 +172,26 @@ AI-generated visual references for potential customisation options, not official
 
 ![Uploaded concept artwork 6](4960815c-32d1-4564-a43b-7c94039d7ed2.png)
 
+### Officers / Security
+
+AI-generated Create-A-Superstar concepts inspired by classic television characters. These are proposed custom characters, not implemented roster additions.
+
+**Columbo**
+
+![Columbo concept](WCW%20Columbo%20Backstage%20Character%20Card%20%281%29.png)
+
+**Magnum P.I.**
+
+![Magnum P.I. concept](Magnum%20P.I.%20Backstage%20Assault%20Poster.png)
+
+**Knight Rider**
+
+![Knight Rider concept](Knight%20Rider%20Backstage%20Assault.png)
+
+**Kojak**
+
+![Kojak concept](Kojak.png)
+
 These individual concept illustrations are not verified renders of original game assets. Blood effects, model detail and resolution comparisons are illustrative.
 
 ## Downloads
