@@ -217,6 +217,31 @@ AI-generated arena concepts, not implemented gameplay. Backstage Assault already
 
 The Tower of Doom concept uses lightweight tubular framing, angled ladders and visible structural sway inspired by the original footage. The Doomsday Cage uses a rectangular scaffold-like tower with fighting compartments, while the Triple Cage uses progressively smaller heavy-truss enclosures. Historical dimensions and exact access geometry remain approximate.
 
+## Proposed WarGames — The Match Beyond
+
+WarGames was devised by Dusty Rhodes for Jim Crockett Promotions and debuted during the NWA Great American Bash tour at The Omni in Atlanta on **4 July 1987**. Its signature arena was a **single roofed steel cage spanning two adjacent wrestling rings**. The classic version was a team elimination-free surrender contest rather than a cage-escape match. The standard opening period was five minutes, followed by alternating team entries typically every two minutes; one side gained the first temporary numbers advantage through a coin toss. Only once all competitors entered did **The Match Beyond** begin, with victory decided by submission or surrender rather than pinfall or escaping the cage.
+
+### Historical WarGames events — NWA/JCP and WCW
+
+| Date | Event | Historical significance |
+| --- | --- | --- |
+| 4 July 1987 | NWA Great American Bash, Atlanta | First WarGames: Dusty Rhodes, Nikita Koloff, the Road Warriors and Paul Ellering vs. the Four Horsemen and J.J. Dillon. Further 1987 tour matches followed. |
+| June–August 1988 | NWA Great American Bash tour | Repeated touring WarGames matches, often involving Dusty Rhodes, the Road Warriors, Sting, Lex Luger, Nikita Koloff and the Horsemen. |
+| 23 July 1989 | Great American Bash | Road Warriors, Midnight Express and Steve Williams vs. Fabulous Freebirds and Samoan SWAT Team; additional touring encounters followed. |
+| 24 February 1991 | WCW WrestleWar | Sting, Brian Pillman and the Steiner Brothers vs. Ric Flair, Barry Windham, Sid Vicious and Larry Zbyszko. Additional house-show WarGames matches occurred that summer. |
+| 17 May 1992 | WCW WrestleWar | Sting's Squadron vs. the Dangerous Alliance, regarded as a classic example of the original format. |
+| 19 September 1993 | WCW Fall Brawl | Sting, British Bulldog, Dustin Rhodes and Shockmaster vs. Vader, Sid Vicious and Harlem Heat. |
+| 18 September 1994 | WCW Fall Brawl | Dusty and Dustin Rhodes and the Nasty Boys vs. Terry Funk, Arn Anderson, Bunkhouse Buck and Col. Robert Parker. |
+| 17 September 1995 | WCW Fall Brawl | Hulkamaniacs vs. Dungeon of Doom. |
+| 15 September 1996 | WCW Fall Brawl | Team WCW vs. the nWo during the Sting impersonation storyline. |
+| 14 September 1997 | WCW Fall Brawl | Four Horsemen vs. nWo, featuring Curt Hennig's betrayal. |
+| 13 September 1998 | WCW Fall Brawl | Three-team version: WCW vs. nWo Hollywood vs. nWo Wolfpac. Unlike the original, pinfalls counted. |
+| 4 September 2000 | WCW Monday Nitro — WarGames 2000: Russo's Revenge | Final WCW-branded version. Used a **three-level cage**, not the original double-ring cage; the WCW championship had to be retrieved from above and carried out of the structure. |
+
+**Proposed game implementation (not yet functional):** reuse original Backstage Assault movement, climbing and collision systems where feasible, but build dedicated linked-ring navigation, steel-mesh and roof collision, timed cage-door entry, 4v4 and 5v5 team assignment, entry-order scheduling, starting-side advantage, and submission/surrender victory states. Include distinct historical rule presets for **Classic 1987–1997**, **Three-Team 1998**, and **Triple-Cage 2000**. Multiple AI-controlled wrestlers, camera visibility through cage mesh, roof clearance and simultaneous combat will require additional engine work. These are proposed enhancements, **not content verified to exist on the original PS1 disc**.
+
+Historical references: [WWE's WarGames history](https://www.wwe.com/classics/complete-history-wargames) and [chronology of WCW/NWA WarGames events](https://wrestlingheadlines.com/wcw-wwe-wargames-match-history/). Note that the WWE retrospective mistakenly calls the final 2000 match an October event; the Nitro episode was **4 September 2000**.
+
 ## Proposed Scaffold Match
 
 ![1991 WCW Scaffold Match — AI-generated arena concept](1991%20WCW%20Scaffold%20Showdown.png)
