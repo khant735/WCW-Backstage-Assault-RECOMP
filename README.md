@@ -124,6 +124,14 @@ Corrected background components include the credits screen, crowd and metal text
 
 The comparison shows the original extraction on the left and stride-corrected textures on the right. Correcting the row stride removes diagonal shearing caused by interpreting stored texture rows with the wrong pitch, restoring menu labels, arena previews, buttons and other frontend graphics. These are original PlayStation textures extracted from `FE_MAIN.BIG`, not AI-generated replacements or HD upscales. This demonstrates an extraction correction, not confirmation of in-game texture replacement.
 
+### Additional frontend extraction sheets
+
+| Main frontend | One-time frontend | Pin-up graphics |
+| --- | --- | --- |
+| ![FE_MAIN extraction](FE_MAIN_contact.png) | ![FE_ONCE extraction](FE_ONCE_contact.png) | ![FE_PINUP extraction](FE_PINUP_contact.png) |
+
+These are reference sheets for frontend asset research. Duplicate copies are omitted from the gallery.
+
 ## Future Graphics and Model Enhancements
 
 ![AI-generated visual evolution concept from PS1 through hypothetical PS6 and 16K](WCW%20Backstage%20Assault_%20Visual%20Evolution.png)
@@ -241,6 +249,14 @@ WarGames was devised by Dusty Rhodes for Jim Crockett Promotions and debuted dur
 **Proposed game implementation (not yet functional):** reuse original Backstage Assault movement, climbing and collision systems where feasible, but build dedicated linked-ring navigation, steel-mesh and roof collision, timed cage-door entry, 4v4 and 5v5 team assignment, entry-order scheduling, starting-side advantage, and submission/surrender victory states. Include distinct historical rule presets for **Classic 1987–1997**, **Three-Team 1998**, and **Triple-Cage 2000**. Multiple AI-controlled wrestlers, camera visibility through cage mesh, roof clearance and simultaneous combat will require additional engine work. These are proposed enhancements, **not content verified to exist on the original PS1 disc**.
 
 Historical references: [WWE's WarGames history](https://www.wwe.com/classics/complete-history-wargames) and [chronology of WCW/NWA WarGames events](https://wrestlingheadlines.com/wcw-wwe-wargames-match-history/). Note that the WWE retrospective mistakenly calls the final 2000 match an October event; the Nitro episode was **4 September 2000**.
+
+### Additional uploaded visual references
+
+The following images were uploaded alongside the latest frontend sheets. Their individual subjects have not yet been independently verified.
+
+| Reference 1 | Reference 2 | Reference 3 |
+| --- | --- | --- |
+| ![Uploaded reference 1](download%20%2832%29.png) | ![Uploaded reference 2](download%20%2833%29.png) | ![Uploaded reference 3](e61a7b44-3a41-48dc-879d-7698694d2d7c.png) |
 
 ## Proposed Scaffold Match
 
