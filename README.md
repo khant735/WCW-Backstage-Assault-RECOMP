@@ -13,7 +13,7 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 | [Latest successful development build (3 December 2026)](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/actions/runs/47198739802) | Commit [`71219c1`](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/commit/71219c162cebf36dbed831d069577bf47baec845): compilation, packaging and artifact upload passed. Download the `WCW-Windows-x64` Actions artifact. |
 | [Published pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) | Older published build; does not necessarily contain the latest F8 changes. |
 
-The linked development package contains both executables, but user testing found that AdvancedOptions.exe cannot start because libunwind.dll is missing. A subsequent source fix statically links its compiler runtime and adds a packaging dependency check; a new build and runtime test are required. Extract the package before running it and supply your own USA SLUS-01274 disc image. Successful compilation is not proof of gameplay compatibility.
+The linked development package contains both executables, but user testing found that AdvancedOptions.exe cannot start because libunwind.dll is missing. A subsequent static-linking fix resolved the F8 startup issue in user testing. Scanlines and texture filtering are also user-confirmed live. Extract the package before running it and supply your own USA SLUS-01274 disc image. Successful compilation is not proof of gameplay compatibility.
 
 ## Implemented features and testing status
 
@@ -43,7 +43,7 @@ Use arrows or controller D-pad/left stick to select one of 12 slots. Keyboard sh
 
 ### F8 Advanced Options
 
-The separate utility reads and saves `settings.toml` beside the game executable. Save closes the utility; Cancel does not apply changes. A backup of an existing settings file is made before saving.
+The separate utility reads and saves `settings.toml` beside the game executable. Apply saves without closing; OK saves and closes; Cancel discards unapplied edits (previous Apply changes remain). Live window sizing and aspect changes are experimental; internal rendering scale still requires restart because the GL framebuffer is allocated at context initialization. A backup of an existing settings file is made before saving.
 
 | Setting | Application |
 | --- | --- |
