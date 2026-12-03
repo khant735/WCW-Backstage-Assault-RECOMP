@@ -1,6 +1,6 @@
 --- a/runtime/src/main.cpp
 +++ b/runtime/src/main.cpp
-@@ -543,6 +543,170 @@
+@@ -543,6 +543,171 @@
  }
  static Uint64   s_fps_last_time = 0;
  static uint64_t s_fps_last_frame = 0;
@@ -14,6 +14,7 @@
 +        std::fclose(fp);
 +    }
 +}
++extern "C" int wcw_diag_enabled(int category);
 +static void wcw_window_log(const char* msg) {
 +    if (wcw_diag_enabled(2)) if(FILE* f=std::fopen("wcw-window-debug.log","a")){
 +        std::fprintf(f,"%llu %s\n",(unsigned long long)SDL_GetTicks(),msg);
@@ -161,7 +162,6 @@
 +#endif
 +}
 +static int wcw_mode = 0;
-+extern "C" int wcw_diag_enabled(int category);
 +static int wcw_height = 720; static const int wcw_num[] = {4,16,16,17,21,17,21,16}; static int wcw_width_for_mode() { const int d = wcw_mode ? 9 : 3; return (wcw_height * wcw_num[wcw_mode] + d/2) / d; }
 +static const char *wcw_labels[] = {"4:3","16:9 Stretch","Fill","17:9 Stretch","21:9 Stretch","17:9 Projection","21:9 Projection","16:9 Projection"};
 +static bool wcw_projection() { return wcw_mode >= 5; }
