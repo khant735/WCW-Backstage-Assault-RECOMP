@@ -38,6 +38,11 @@ jobs:
             git -C psxrecomp apply $p.FullName
             if ($LASTEXITCODE -ne 0) { throw "Patch failed: $p" }
           }
+      - name: Configure 240p window limits
+        shell: pwsh
+        run: |
+          python tools/apply_resolution_limits.py psxrecomp
+          if ($LASTEXITCODE -ne 0) { throw 'Resolution compatibility patch failed.' }
       - name: Install PUP diagnostic hook
         shell: pwsh
         run: |

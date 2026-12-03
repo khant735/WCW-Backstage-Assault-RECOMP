@@ -11,8 +11,10 @@ $result = $progress | Where-Object { $_ -like '{*' } | ForEach-Object { $_ | Con
 if (!$result.toolchain_bin) { throw 'No toolchain bin returned.' }
 $env:Path = "$($result.toolchain_bin);$env:Path"
 $build = Join-Path $PSScriptRoot 'build-release'
+& python (Join-Path $PSScriptRoot 'tools/apply_resolution_limits.py') $Framework
+if ($LASTEXITCODE -ne 0) { throw 'Resolution compatibility patch failed.' }
 & cmake -S $PSScriptRoot -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ "-DPSXRECOMP_ROOT=$Framework" -DPSXRECOMP_BIOS_STEMS=OpenBIOS -DPSX_REWIND=OFF -DPSX_SETUP_WIZARD=OFF -DPSX_DEBUG_TOOLS=ON
 if ($LASTEXITCODE -ne 0) { throw 'Configure failed.' }
-& cmake --build $build --target psx-runtime
+& cmake --build $build --target psx-runtime AdvancedOptions
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 Copy-Item (Join-Path $PSScriptRoot 'game.toml') $build -Force
