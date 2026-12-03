@@ -125,6 +125,9 @@ jobs:
           if (!$exe) { throw 'Executable missing' }
           New-Item -ItemType Directory dist -Force
           Copy-Item $exe.FullName dist
+          $options = Get-ChildItem build-release -Recurse -Filter AdvancedOptions.exe | Select-Object -First 1
+          if (!$options) { throw 'AdvancedOptions.exe missing' }
+          Copy-Item $options.FullName dist
           Copy-Item game.toml,Launch.cmd,Launch_*.cmd dist
           Copy-Item mods dist/mods -Recurse
           @'

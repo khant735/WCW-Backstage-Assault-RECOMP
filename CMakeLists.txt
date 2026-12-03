@@ -29,3 +29,17 @@ endif()
 target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compat/zlib_compat.c")
 target_include_directories(psx-runtime PRIVATE "${CMAKE_BINARY_DIR}/_deps/psx_libchdr-src/deps/miniz-3.1.1")
 target_link_libraries(psx-runtime PRIVATE miniz)
+
+if(WIN32)
+  add_executable(AdvancedOptions WIN32
+    tools/AdvancedOptions/options.cpp
+    "${PSXRECOMP_ROOT}/recompiler/src/config_loader.cpp"
+    "${PSXRECOMP_ROOT}/recompiler/src/ps1_exe_parser.cpp")
+  target_compile_features(AdvancedOptions PRIVATE cxx_std_17)
+  target_include_directories(AdvancedOptions PRIVATE ${PSXRECOMP_RUNTIME_INCLUDE_DIRS})
+  target_compile_definitions(AdvancedOptions PRIVATE FMT_HEADER_ONLY=1)
+  target_link_libraries(AdvancedOptions PRIVATE user32 gdi32)
+  if(MINGW)
+    target_link_options(AdvancedOptions PRIVATE -municode)
+  endif()
+endif()

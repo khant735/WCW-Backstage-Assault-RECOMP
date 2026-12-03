@@ -275,10 +275,29 @@
          if (psx_local_mouse_event(ev)) continue;
          if (ev.type == SDL_QUIT) {
              if (psx_netplay_active()) {
-@@ -7388,6 +7600,24 @@
+@@ -7388,6 +7600,43 @@
              const SDL_Scancode scancode = ev.key.keysym.scancode;
              const int key_repeat = ev.key.repeat ? 1 : 0;
  #endif
++            if (!key_repeat && key == SDLK_F8 && !psx_netplay_active()) {
++#ifdef _WIN32
++                static HANDLE options_process = nullptr;
++                if (options_process && WaitForSingleObject(options_process, 0) == WAIT_TIMEOUT) {
++                    host_osd_push("Advanced Options is already open", 1500);
++                } else {
++                    if (options_process) { CloseHandle(options_process); options_process = nullptr; }
++                    const auto exe = exe_dir_from_argv(nullptr) / L"AdvancedOptions.exe";
++                    STARTUPINFOW si{}; si.cb = sizeof(si);
++                    PROCESS_INFORMATION pi{};
++                    if (CreateProcessW(exe.c_str(), nullptr, nullptr, nullptr, FALSE, 0,
++                                       nullptr, exe.parent_path().c_str(), &si, &pi)) {
++                        CloseHandle(pi.hThread);
++                        options_process = pi.hProcess;
++                    } else host_osd_push("Unable to open AdvancedOptions.exe", 2000);
++                }
++#endif
++                continue;
++            }
 +            if (!key_repeat && key == SDLK_F10 && !psx_netplay_active()) {
 +                starvation_watchdog_heartbeat();
 +                wcw_advanced_options();
@@ -300,7 +319,7 @@
              if (key == SDLK_ESCAPE && psx_netplay_active()) {
                  netplay_soft_exit("netplay_escape");
                  return false;
-@@ -7428,9 +7658,9 @@
+@@ -7428,9 +7677,9 @@
  #endif
              }
              else if (!key_repeat &&
@@ -312,7 +331,7 @@
                  fps_telemetry_toggle();
              }
              else if (!key_repeat &&
-@@ -7532,6 +7762,20 @@
+@@ -7532,6 +7781,20 @@
  #endif
  
 +    wcw_load_unlock();
@@ -333,7 +352,7 @@
      {
          /* Outside every debug guard on purpose: production must be measurable. */
          extern uint64_t s_frame_count;
-@@ -7551,6 +7795,7 @@
+@@ -7551,6 +7814,7 @@
          if (!s_fps_last_time) {
              s_fps_last_time = now;
              s_fps_last_frame = s_frame_count;
@@ -341,7 +360,7 @@
              if (sdl_window && s_fps_base_title.empty()) {
                  const char *title = SDL_GetWindowTitle(sdl_window);
                  if (title) s_fps_base_title = title;
-@@ -7559,12 +7804,7 @@
+@@ -7559,12 +7823,7 @@
              const double seconds = (double)(now - s_fps_last_time) / (double)frequency;
              const double fps = (double)(s_frame_count - s_fps_last_frame) / seconds;
              const double speed = fps / guest_video_standard_hz();
@@ -355,7 +374,7 @@
              if (!g_headless && sdl_window) {
                  char title[256];
                  if (display_fps > 0.0) {
-@@ -7581,12 +7821,16 @@
+@@ -7581,12 +7840,16 @@
                  char osd[96];
                  if (display_fps > 0.0) {
                      snprintf(osd, sizeof(osd),
@@ -374,7 +393,7 @@
                  host_osd_set_status(osd);
              }
              if (netplay_timing_on() && s_np_timing_frames > 0) {
-@@ -7625,6 +7869,7 @@
+@@ -7625,6 +7888,7 @@
              std::fflush(stderr);
              s_fps_last_time = now;
              s_fps_last_frame = s_frame_count;
@@ -382,7 +401,7 @@
          }
      }
  
-@@ -8132,7 +8377,7 @@
+@@ -8132,7 +8396,7 @@
                          SDL_SetRenderDrawColor(sdl_renderer, 0, 0, 0, 255);
                          SDL_RenderClear(sdl_renderer);
                          host_osd_draw_sdl(sdl_renderer);
@@ -391,7 +410,7 @@
                      }
                  }
              }
-@@ -8586,7 +8831,7 @@
+@@ -8586,7 +8850,7 @@
      {
          latency_ring_mark(LAT_SWAP_BEGIN);
          const Uint64 t0 = SDL_GetPerformanceCounter();
@@ -400,7 +419,7 @@
          const Uint64 t1 = SDL_GetPerformanceCounter();
          latency_ring_mark(LAT_SWAP_END);
          netplay_note_present();
-@@ -17371,7 +17616,17 @@
+@@ -17371,7 +17635,17 @@
       * widescreen hack); the present path letterboxes to the same aspect, so
       * the image scales to fill the larger window with no further distortion. */
      int game_w = g_video_win_w, game_h = 0;
@@ -419,7 +438,7 @@
      sdl_window = SDL_CreateWindow(
          window_title.c_str(),
          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-@@ -17551,6 +17806,11 @@
+@@ -17551,6 +17825,11 @@
          const int tex_scale = netplay_cpu_auth_gpu() ? 1 : g_video_scale;
          g_logical_w = 480 * g_video_aspect_num * tex_scale / g_video_aspect_den;
          SDL_RenderSetLogicalSize(sdl_renderer, g_logical_w, 480 * tex_scale);

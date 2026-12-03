@@ -298,7 +298,7 @@ The illustration is AI-generated concept artwork inspired by the 1991 footage, n
 - FPS on-screen statistics: initially failed in Stage 15B, corrected and **confirmed by user** in Stage 15B.1.
 - F9 picture stretching/window aspect switching: **confirmed by user** in Stage 15B.2, but not true additional scene rendering.
 - Stage 15B.3: added experimental 16:9, 17:9 and 21:9 projection modes using the framework GTE widescreen path. It **compiled** but user gameplay verification of increased field of view, clipping and HUD is still pending.
-- Optional separate `AdvancedOptions.exe` existed in a Stage 15A distribution; it is **not integrated** into the original menu. It is not included in this source archive.
+- Separate `AdvancedOptions.exe` originated in a Stage 15A distribution; it is **not integrated** into the original menu. Its recovered source is now built and packaged as a separate Windows executable.
 
 ## Function-key hotkeys (Windows build)
 
@@ -308,11 +308,12 @@ The following **F-key shortcuts** are documented from the checked-in runtime pat
 | --- | --- | --- |
 | **F6** | Toggle scanlines | Turns the scanline display effect on or off (user-confirmed). |
 | **F7** | Save states | Save-state shortcut (user-confirmed; exact slot and save/load behaviour not yet verified). |
+| **F8** | Advanced Graphics / Global Options | Opens the separate AdvancedOptions.exe settings window (Windows; restart required after saving; pending build/runtime verification). |
 | **F9** | Cycle display modes | Switches to the next of eight display modes; wraps back to 4:3 after the final mode. In windowed mode, resizes the window to a preset width at 720 pixels high. Stretch and projection modes are not equivalent: projection modes attempt to change the rendering aspect ratio. Experimental projection visibility, clipping and HUD compatibility remain unverified in gameplay. Disabled during netplay. |
 | **F10** | Advanced Options / Cheats window | Opens a separate experimental host-side cheats window when the patched SDL3 runtime is used. Within that window, **F10** or **Esc** navigates back from a cheat detail or closes the top-level window. Arrow keys navigate; Enter/Space select; gamepad D-pad and A/B are also handled. This is **not** integration with the game's original Global Options menu; individual cheat effects are experimental and may affect saved games. Disabled during netplay. |
 | **F11** | Toggle FPS telemetry | Toggles the runtime's FPS/performance reporting. This does not uncap the game's frame rate or alter its speed. The framework's separately configurable performance-display key binding may also toggle the same telemetry. |
 
-No WCW-specific F1–F5, F8 or F12 actions have been identified in the patch. Other function-key behaviour, if any, may come from the upstream PSXRecomp runtime, user key mapping or the particular packaged build; it has not been verified as a WCW-specific shortcut here.
+No WCW-specific F1–F5 or F12 actions have been identified in the patch. Other function-key behaviour, if any, may come from the upstream PSXRecomp runtime, user key mapping or the particular packaged build; it has not been verified as a WCW-specific shortcut here.
 
 ### F9 display mode cycle
 
