@@ -190,8 +190,8 @@
 +    g_ws_hud_sprt = wcw_projection();
 +    g_video_aspect_num = wcw_projection() ? (wcw_mode == 5 ? 17 : wcw_mode == 6 ? 21 : 16) : 4;
 +    g_video_aspect_den = wcw_projection() ? 9 : 3;
-+    gl_renderer_set_display_aspect(g_video_aspect_num,g_video_aspect_den);
-+    vk_renderer_set_display_aspect(g_video_aspect_num,g_video_aspect_den);
++    gl_renderer_set_display_aspect(wcw_num[wcw_mode],wcw_mode ? 9 : 3);
++    vk_renderer_set_display_aspect(wcw_num[wcw_mode],wcw_mode ? 9 : 3);
 +    g_ws_projection_mode = -1;
 +    refresh_widescreen_projection();
 +}
@@ -283,7 +283,7 @@
 +                wcw_apply_projection();
 +                if (sdl_window && !g_fullscreen) SDL_SetWindowSize(sdl_window, wcw_width_for_mode(), wcw_height);
 +#if defined(PSX_SDL3)
-+                if (sdl_renderer) SDL_SetRenderLogicalPresentation(sdl_renderer, g_logical_w, 480 * g_video_scale, wcw_mode ? SDL_LOGICAL_PRESENTATION_STRETCH : SDL_LOGICAL_PRESENTATION_LETTERBOX);
++                if (sdl_renderer) { const int lh = 480 * g_video_scale; const int lw = lh * wcw_num[wcw_mode] / (wcw_mode ? 9 : 3); SDL_SetRenderLogicalPresentation(sdl_renderer, lw, lh, wcw_mode == 2 ? SDL_LOGICAL_PRESENTATION_STRETCH : SDL_LOGICAL_PRESENTATION_LETTERBOX); }
 +#endif
 +                host_osd_push("Window and live options applied; internal scale requires restart", 3000);
 +            } else host_osd_push("Advanced Options: invalid settings", 2000);
@@ -350,7 +350,7 @@
 +                wcw_mode = (wcw_mode + 1) % 8;
 +                if (!g_fullscreen) SDL_SetWindowSize(sdl_window, wcw_width_for_mode(), wcw_height);
 +#if defined(PSX_SDL3)
-+                if (sdl_renderer) SDL_SetRenderLogicalPresentation(sdl_renderer, g_logical_w, 480 * g_video_scale, wcw_mode ? SDL_LOGICAL_PRESENTATION_STRETCH : SDL_LOGICAL_PRESENTATION_LETTERBOX);
++                if (sdl_renderer) { const int lh = 480 * g_video_scale; const int lw = lh * wcw_num[wcw_mode] / (wcw_mode ? 9 : 3); SDL_SetRenderLogicalPresentation(sdl_renderer, lw, lh, wcw_mode == 2 ? SDL_LOGICAL_PRESENTATION_STRETCH : SDL_LOGICAL_PRESENTATION_LETTERBOX); }
 +#endif
 +                wcw_apply_projection();
 +                std::fprintf(stderr,"WCW F9 display mode=%d\n",wcw_mode);
