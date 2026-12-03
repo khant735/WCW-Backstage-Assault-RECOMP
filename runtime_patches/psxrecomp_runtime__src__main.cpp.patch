@@ -161,7 +161,7 @@
 +#endif
 +}
 +static int wcw_mode = 0;
-+static const int wcw_width[] = {960,1280,1280,1360,1680,1360,1680,1280};
++static int wcw_height = 720; static const int wcw_num[] = {4,16,16,17,21,17,21,16}; static int wcw_width_for_mode() { const int d = wcw_mode ? 9 : 3; return (wcw_height * wcw_num[wcw_mode] + d/2) / d; }
 +static const char *wcw_labels[] = {"4:3","16:9 Stretch","Fill","17:9 Stretch","21:9 Stretch","17:9 Projection","21:9 Projection","16:9 Projection"};
 +static bool wcw_projection() { return wcw_mode >= 5; }
 +extern "C" int wcw_display_mode(void) { return wcw_mode; }
@@ -203,8 +203,8 @@
          if (g_logical_w < 1) g_logical_w = 640;
          SDL_RenderSetLogicalSize(sdl_renderer, g_logical_w, 480 * tex_scale);
 +#if defined(PSX_SDL3)
-+        if (const char *mode = std::getenv("WCW_STRETCH")) {
-+            if (!strcmp(mode,"fill") || !strcmp(mode,"16:9")) SDL_SetRenderLogicalPresentation(sdl_renderer, g_logical_w, 480 * tex_scale, SDL_LOGICAL_PRESENTATION_STRETCH);
++        if (wcw_mode) {
++            SDL_SetRenderLogicalPresentation(sdl_renderer, g_logical_w, 480 * tex_scale, SDL_LOGICAL_PRESENTATION_STRETCH);
 +        }
 +#endif
      }
@@ -331,7 +331,7 @@
 +            }
 +            if (!key_repeat && key == SDLK_F9 && sdl_window && !psx_netplay_active()) {
 +                wcw_mode = (wcw_mode + 1) % 8;
-+                if (!g_fullscreen) SDL_SetWindowSize(sdl_window, wcw_width[wcw_mode], 720);
++                if (!g_fullscreen) SDL_SetWindowSize(sdl_window, wcw_width_for_mode(), wcw_height);
 +#if defined(PSX_SDL3)
 +                if (sdl_renderer) SDL_SetRenderLogicalPresentation(sdl_renderer, g_logical_w, 480 * g_video_scale, wcw_mode ? SDL_LOGICAL_PRESENTATION_STRETCH : SDL_LOGICAL_PRESENTATION_LETTERBOX);
 +#endif
@@ -448,7 +448,7 @@
       * the image scales to fill the larger window with no further distortion. */
      int game_w = g_video_win_w, game_h = 0;
 -    clamp_window_aspect(&game_w, &game_h, g_video_aspect_num, g_video_aspect_den);
-+    const char *wcw_stretch = std::getenv("WCW_STRETCH");
++    const char *wcw_stretch = std::getenv("WCW_STRETCH"); const int saved_num = g_video_aspect_num, saved_den = g_video_aspect_den; if (game_w > 0 && saved_num > 0) wcw_height = (game_w * saved_den + saved_num/2) / saved_num;
 +    wcw_mode = wcw_stretch && !strcmp(wcw_stretch,"fill") ? 2 : wcw_stretch && !strcmp(wcw_stretch,"16:9") ? 1 : 0;
 +    if (wcw_stretch) {
 +        if (!strcmp(wcw_stretch,"17:9")) wcw_mode=3;
@@ -457,8 +457,8 @@
 +        if (!strcmp(wcw_stretch,"21:9p")) wcw_mode=6;
 +        if (!strcmp(wcw_stretch,"16:9p")) wcw_mode=7;
 +    }
-+    wcw_apply_projection();
-+    game_w = wcw_width[wcw_mode]; game_h = 720;
++    if (!wcw_stretch) wcw_mode = saved_num == 17 ? 3 : saved_num == 21 ? 4 : saved_num == 16 ? 1 : 0; wcw_apply_projection();
++    game_w = wcw_width_for_mode(); game_h = wcw_height;
      sdl_window = SDL_CreateWindow(
          window_title.c_str(),
          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
