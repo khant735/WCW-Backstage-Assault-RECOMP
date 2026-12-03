@@ -251,8 +251,33 @@
      }
  #endif
  }
-@@ -7352,6 +7548,22 @@
+@@ -7352,6 +7548,47 @@
  static bool drain_host_events() {
++#ifdef _WIN32
++    static HANDLE options_process = nullptr;
++    if (options_process && WaitForSingleObject(options_process, 0) == WAIT_OBJECT_0) {
++        DWORD result = 0;
++        GetExitCodeProcess(options_process, &result);
++        CloseHandle(options_process);
++        options_process = nullptr;
++        if (result == 2 && !psx_netplay_active()) {
++            const auto us = PSXRecompV4::load_user_settings(exe_dir_from_argv(nullptr) / "settings.toml");
++            if (!us.parse_error) {
++                if (us.has_scanlines) psx_video_set_scanlines(us.scanlines, g_video_scanline_strength);
++                if (us.has_texture_filter && us.texture_filter >= 0 && us.texture_filter <= 1) {
++                    g_video_texfilter = us.texture_filter;
++                    if (g_mod_texfilter < 0) gr_set_texture_filter(g_video_texfilter);
++                }
++                if (us.has_low_latency_input) g_low_latency_input = us.low_latency_input ? 1 : 0;
++                if (us.has_p_deadzone[0]) {
++                    g_players[0].deadzone = std::max(0, std::min(32767, us.p_deadzone[0]));
++                    controller_deadzone = g_players[0].deadzone;
++                }
++                host_osd_push("Live options applied; other changes require restart", 3000);
++            } else host_osd_push("Advanced Options: invalid settings", 2000);
++        }
++    }
++#endif
 +    // SDL may block in the Windows modal move/resize loop. Refresh on
 +    // return, before the guest can execute another watchdog check.
 +    struct WcwHostEventScope {
@@ -275,13 +300,12 @@
          if (psx_local_mouse_event(ev)) continue;
          if (ev.type == SDL_QUIT) {
              if (psx_netplay_active()) {
-@@ -7388,6 +7600,43 @@
+@@ -7388,6 +7625,42 @@
              const SDL_Scancode scancode = ev.key.keysym.scancode;
              const int key_repeat = ev.key.repeat ? 1 : 0;
  #endif
 +            if (!key_repeat && key == SDLK_F8 && !psx_netplay_active()) {
 +#ifdef _WIN32
-+                static HANDLE options_process = nullptr;
 +                if (options_process && WaitForSingleObject(options_process, 0) == WAIT_TIMEOUT) {
 +                    host_osd_push("Advanced Options is already open", 1500);
 +                } else {
@@ -319,7 +343,7 @@
              if (key == SDLK_ESCAPE && psx_netplay_active()) {
                  netplay_soft_exit("netplay_escape");
                  return false;
-@@ -7428,9 +7677,9 @@
+@@ -7428,9 +7701,9 @@
  #endif
              }
              else if (!key_repeat &&
@@ -331,7 +355,7 @@
                  fps_telemetry_toggle();
              }
              else if (!key_repeat &&
-@@ -7532,6 +7781,20 @@
+@@ -7532,6 +7805,20 @@
  #endif
  
 +    wcw_load_unlock();
@@ -352,7 +376,7 @@
      {
          /* Outside every debug guard on purpose: production must be measurable. */
          extern uint64_t s_frame_count;
-@@ -7551,6 +7814,7 @@
+@@ -7551,6 +7838,7 @@
          if (!s_fps_last_time) {
              s_fps_last_time = now;
              s_fps_last_frame = s_frame_count;
@@ -360,7 +384,7 @@
              if (sdl_window && s_fps_base_title.empty()) {
                  const char *title = SDL_GetWindowTitle(sdl_window);
                  if (title) s_fps_base_title = title;
-@@ -7559,12 +7823,7 @@
+@@ -7559,12 +7847,7 @@
              const double seconds = (double)(now - s_fps_last_time) / (double)frequency;
              const double fps = (double)(s_frame_count - s_fps_last_frame) / seconds;
              const double speed = fps / guest_video_standard_hz();
@@ -374,7 +398,7 @@
              if (!g_headless && sdl_window) {
                  char title[256];
                  if (display_fps > 0.0) {
-@@ -7581,12 +7840,16 @@
+@@ -7581,12 +7864,16 @@
                  char osd[96];
                  if (display_fps > 0.0) {
                      snprintf(osd, sizeof(osd),
@@ -393,7 +417,7 @@
                  host_osd_set_status(osd);
              }
              if (netplay_timing_on() && s_np_timing_frames > 0) {
-@@ -7625,6 +7888,7 @@
+@@ -7625,6 +7912,7 @@
              std::fflush(stderr);
              s_fps_last_time = now;
              s_fps_last_frame = s_frame_count;
@@ -401,7 +425,7 @@
          }
      }
  
-@@ -8132,7 +8396,7 @@
+@@ -8132,7 +8420,7 @@
                          SDL_SetRenderDrawColor(sdl_renderer, 0, 0, 0, 255);
                          SDL_RenderClear(sdl_renderer);
                          host_osd_draw_sdl(sdl_renderer);
@@ -410,7 +434,7 @@
                      }
                  }
              }
-@@ -8586,7 +8850,7 @@
+@@ -8586,7 +8874,7 @@
      {
          latency_ring_mark(LAT_SWAP_BEGIN);
          const Uint64 t0 = SDL_GetPerformanceCounter();
@@ -419,7 +443,7 @@
          const Uint64 t1 = SDL_GetPerformanceCounter();
          latency_ring_mark(LAT_SWAP_END);
          netplay_note_present();
-@@ -17371,7 +17635,17 @@
+@@ -17371,7 +17659,17 @@
       * widescreen hack); the present path letterboxes to the same aspect, so
       * the image scales to fill the larger window with no further distortion. */
      int game_w = g_video_win_w, game_h = 0;
@@ -438,7 +462,7 @@
      sdl_window = SDL_CreateWindow(
          window_title.c_str(),
          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-@@ -17551,6 +17825,11 @@
+@@ -17551,6 +17849,11 @@
          const int tex_scale = netplay_cpu_auth_gpu() ? 1 : g_video_scale;
          g_logical_w = 480 * g_video_aspect_num * tex_scale / g_video_aspect_den;
          SDL_RenderSetLogicalSize(sdl_renderer, g_logical_w, 480 * tex_scale);
