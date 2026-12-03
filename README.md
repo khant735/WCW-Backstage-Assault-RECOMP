@@ -1,10 +1,95 @@
 # WCW Backstage Assault — Native Windows Recompilation (Experimental)
 
-**Work in progress · Stage 15B.3 · PlayStation SLUS-01274 (USA) · Windows x64**
+**Work in progress · Windows x64 · PlayStation SLUS-01274 (USA) · Latest development build: 3 December 2026**
 
 An unofficial experimental Windows PC port of **WCW Backstage Assault** (original PlayStation version by Kodiak Interactive) using static MIPS-to-C recompilation with [PSXRecomp](https://github.com/mstan/psxrecomp). The compiled executable uses the PSXRecomp runtime, SDL3, OpenGL, and OpenBIOS. This repository records development sources, selected runtime patches, build configuration and the ongoing work; it is **not** an official game release.
 
 **Credits and research:** The technical approach, build structure, runtime integration ideas and some initial comparisons were informed by [dotGrx/WCW-Mayhem-RECOMP](https://github.com/dotGrx/WCW-Mayhem-RECOMP). That is a separate recompilation project for **WCW Mayhem**, not a port of Backstage Assault; its game-specific function addresses, patches, and assets were not transplanted into this game. Further credit to the authors and contributors of PSXRecomp, SDL3 and OpenBIOS. Refer to their upstream licences.
+
+## Downloads and current build status
+
+| Distribution | Status |
+| --- | --- |
+| [Latest successful development build (3 December 2026)](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/actions/runs/47198739802) | Commit [`71219c1`](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/commit/71219c162cebf36dbed831d069577bf47baec845): compilation, packaging and artifact upload passed. Download the `WCW-Windows-x64` Actions artifact. |
+| [Published pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) | Older published build; does not necessarily contain the latest F8 changes. |
+
+The latest development package contains the game executable and `AdvancedOptions.exe`. Extract the package before running it and supply your own USA SLUS-01274 disc image. Successful compilation is not proof of gameplay compatibility.
+
+## Implemented features and testing status
+
+- **Previously user-tested:** native Windows gameplay, wired PS4 controller D-pad and left analogue movement, FPS telemetry, F6 scanlines, F7 save-state menu and F9 picture stretching. These observations refer to earlier builds, not a complete regression test of the latest artifact.
+- **Compiled and packaged, awaiting in-game verification:** F8 Advanced Options, live application of selected settings, 240p–2160p resolution presets, and preservation of the selected window height when cycling F9.
+- **Experimental:** widescreen projection, host-side cheats and diagnostic tracing. Extended scene visibility, clipping, HUD and FMV compatibility require testing.
+- **Not implemented or verified:** right-stick manual camera, integration of host options into the original game menu, enhanced wrestler models, new match types and expanded roster. PGXP geometry correction and perspective texture options are disabled in the F8 interface pending verification.
+
+## Function-key hotkeys (Windows build)
+
+These are host-side shortcuts, not original PS1 controller commands.
+
+| Key | Function | Behaviour |
+| --- | --- | --- |
+| **F6** | Scanlines | Toggle the display effect. |
+| **F7** | Save-state menu | Open the 12-slot save/load menu. |
+| **F8** | Advanced Options | Open the separate Windows settings utility; see below. |
+| **F9** | Display modes | Cycle eight aspect/presentation modes while retaining the configured window height. |
+| **F10** | Cheats | Open the experimental SDL3 host cheats window. Arrow keys or D-pad navigate; Enter/Space or A select; Esc/F10 or B go back/close. Cheats may affect saves. |
+| **F11** | FPS telemetry | Toggle performance reporting; does not uncap FPS or change game speed. |
+
+F8–F10 are disabled during netplay. No additional WCW-specific F1–F5 or F12 shortcuts are implemented in the checked-in patch. The pinned framework's optional F8 rewind is disabled in the standard Windows build.
+
+### F7 save-state controls
+
+Use arrows or controller D-pad/left stick to select one of 12 slots. Keyboard shortcuts: 1–9, 0, minus and equals select slots directly; S saves, L loads; Enter/Space loads, Shift+Enter/Space saves. Esc/Backspace cancels. Controller A loads, X saves and B cancels (SDL button names). These controls are documented from the pinned framework source; the full set has not been individually retested in the latest build.
+
+### F8 Advanced Options
+
+The separate utility reads and saves `settings.toml` beside the game executable. Save closes the utility; Cancel does not apply changes. A backup of an existing settings file is made before saving.
+
+| Setting | Application |
+| --- | --- |
+| Scanlines, nearest/bilinear texture filtering, low-latency input, player 1 stick deadzone | Intended to apply live after Save and closing the utility. |
+| Display mode, resolution, aspect ratio, VSync, controller device/mode, SPU quality, audio frequency | Restart the game after saving. |
+| PGXP geometry correction and perspective textures | Disabled in the utility pending verification. |
+
+Resolution choices: **240p (Native), 360p, 480p, 540p, 576p, 720p, 900p, 1080p, 1200p, 1440p, 1600p, 1800p and 2160p (4K)**. Aspect choices: 4:3, 16:9, 17:9 and 21:9. Window width is calculated from the selected height and aspect ratio; it is not a separate editable setting. These are selectable presets, not a guarantee of exact internal rendering or performance at every resolution.
+
+### F9 display mode cycle
+
+| Mode index | Mode | Example at 720p |
+| --- | --- | --- |
+| 0 | 4:3 original | 960 × 720 |
+| 1 | 16:9 stretch | 1280 × 720 |
+| 2 | Fill | 1280 × 720 |
+| 3 | 17:9 stretch | 1360 × 720 |
+| 4 | 21:9 stretch | 1680 × 720 |
+| 5 | 17:9 projection | 1360 × 720 |
+| 6 | 21:9 projection | 1680 × 720 |
+| 7 | 16:9 projection | 1280 × 720 |
+
+The startup mode can depend on saved aspect settings or launcher overrides. F9 wraps from mode 7 to mode 0. The dimensions above are examples, not fixed presets; the windowed height is retained. Stretching does not reveal additional scenery. Projection modes attempt extended visibility using the framework widescreen path and remain experimental.
+
+Implementation: [runtime patch](runtime_patches/psxrecomp_runtime__src__main.cpp.patch), [Advanced Options source](tools/AdvancedOptions/options.cpp).
+
+## Contents and building
+
+- `generated/`: generated MIPS-to-C game and overlay code (see legal note).
+- `seeds/`, `game.toml`: game identity, recompilation and overlay configuration.
+- `runtime_patches/`: patches for PSXRecomp revision `8077e71098ce0347d7d41d267630bc856816cf77`.
+- `tools/AdvancedOptions/`, `tools/apply_resolution_limits.py`: settings utility and 240p window compatibility script.
+- `CMakeLists.txt`, `build-windows.ps1`, `compat/`: Windows build configuration.
+- `Launch*.cmd`, `mods/`, `docs/`: launchers, mods, diagnostics and development documentation.
+
+1. Obtain the pinned PSXRecomp revision from upstream, including its submodules, under `psxrecomp/`. Consult its PolyForm Noncommercial 1.0.0 terms.
+2. Apply each patch in `runtime_patches/` to the framework checkout, using `git apply --check` before applying it.
+3. Install Python, CMake and Ninja and run `./build-windows.ps1` in PowerShell. The script provisions the toolchain, applies the idempotent 240p compatibility changes and compiles both `psx-runtime` and `AdvancedOptions`.
+4. Supply your own legally obtained USA BIN/CUE under `disc/` as configured in `game.toml`, plus required runtime resources. Run from the distribution folder.
+5. For the complete CI diagnostic instrumentation and packaging procedure, consult the [Windows workflow](.github/workflows/build-windows.yml).
+
+The Windows CI build is verified at the development commit linked above; gameplay testing is separate. See [build notes](docs/BUILD_AND_PROVENANCE.md).
+
+## Next improvements
+
+See [ROADMAP.md](docs/ROADMAP.md). Priorities include widescreen projection validation, right-stick camera control, video/MDEC playback improvements, file-backed virtual CD reads, native menu integration, and regression testing. See also the separate [WCW Backstage Assault Save Editor](https://github.com/khant735/WCW-Backstage-Assault-Save-Editor) for save and model research.
 
 ## Screenshots
 
@@ -138,7 +223,7 @@ These are reference sheets for frontend asset research. Duplicate copies are omi
 
 *AI-generated concept artwork, not actual gameplay or implemented models. Polygon budgets and hypothetical PS6 specifications are illustrative.*
 
-The current development target is PS1–PS3-style model quality, with independently selectable rendering resolutions from 1080p through 16K (15,360 × 8,640), subject to hardware capabilities. Priorities include accurate original textures and palettes, model assembly, skeletal rigging, individual animation repairs, improved collision detection and optional enhanced models. These features remain research and development goals.
+Long-term research explores PS1–PS3-style model quality and potentially higher rendering resolutions. The current F8 utility offers presets from 240p to 2160p; 16K (15,360 × 8,640) is a concept, not a supported preset. Priorities include accurate original textures and palettes, model assembly, skeletal rigging, individual animation repairs, improved collision detection and optional enhanced models. These features remain research and development goals.
 
 ### Wrestler visual evolution showcases
 
@@ -287,76 +372,6 @@ Existing Backstage Assault climbing and falling animations could be adapted for 
 
 The illustration is AI-generated concept artwork inspired by the 1991 footage, not implemented gameplay. Exact historical dimensions and suspension attachment geometry remain approximate.
 
-## Downloads
-
-[Windows x64 experimental pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) — automated compilation and release publishing verified; gameplay testing of the published build remains pending.
-
-## Working / observed
-
-- Native Windows x64 executable has compiled and run on a Windows test PC with a supplied Backstage Assault disc image; gameplay was reported near-perfect in an earlier Stage 14 build, with keyboard input. This is user testing rather than automated compatibility coverage.
-- Wired PS4 pad: D-pad and left analogue movement confirmed working after setting `[controller] p1_device = "auto"`, with the configured digital or analogue mode. Right stick does **not** yet control the camera.
-- FPS on-screen statistics: initially failed in Stage 15B, corrected and **confirmed by user** in Stage 15B.1.
-- F9 picture stretching/window aspect switching: **confirmed by user** in Stage 15B.2, but not true additional scene rendering.
-- Stage 15B.3: added experimental 16:9, 17:9 and 21:9 projection modes using the framework GTE widescreen path. It **compiled** but user gameplay verification of increased field of view, clipping and HUD is still pending.
-- Separate `AdvancedOptions.exe` originated in a Stage 15A distribution; it is **not integrated** into the original menu. Its recovered source is now built and packaged as a separate Windows executable.
-
-## Function-key hotkeys (Windows build)
-
-The following **F-key shortcuts** are documented from the checked-in runtime patch and user-confirmed behaviour. They are host-side Windows recompilation controls, not original PS1 controller commands. Functionality in a downloaded release depends on which runtime patches that particular build includes.
-
-| Key | Function | Behaviour / current limitations |
-| --- | --- | --- |
-| **F6** | Toggle scanlines | Turns the scanline display effect on or off (user-confirmed). |
-| **F7** | Save states | Save-state shortcut (user-confirmed; exact slot and save/load behaviour not yet verified). |
-| **F8** | Advanced Graphics / Global Options | Opens the separate AdvancedOptions.exe settings window (Windows; scanlines, texture filtering, low latency input and P1 deadzone apply on closing after Save; other settings require restart; pending build/runtime verification). |
-| **F9** | Cycle display modes | Switches to the next of eight display modes; wraps back to 4:3 after the final mode. In windowed mode, resizes the window to a preset width at 720 pixels high. Stretch and projection modes are not equivalent: projection modes attempt to change the rendering aspect ratio. Experimental projection visibility, clipping and HUD compatibility remain unverified in gameplay. Disabled during netplay. |
-| **F10** | Advanced Options / Cheats window | Opens a separate experimental host-side cheats window when the patched SDL3 runtime is used. Within that window, **F10** or **Esc** navigates back from a cheat detail or closes the top-level window. Arrow keys navigate; Enter/Space select; gamepad D-pad and A/B are also handled. This is **not** integration with the game's original Global Options menu; individual cheat effects are experimental and may affect saved games. Disabled during netplay. |
-| **F11** | Toggle FPS telemetry | Toggles the runtime's FPS/performance reporting. This does not uncap the game's frame rate or alter its speed. The framework's separately configurable performance-display key binding may also toggle the same telemetry. |
-
-No WCW-specific F1–F5 or F12 actions have been identified in the patch. Other function-key behaviour, if any, may come from the upstream PSXRecomp runtime, user key mapping or the particular packaged build; it has not been verified as a WCW-specific shortcut here.
-
-### F9 display mode cycle
-
-Press **F9** repeatedly to advance through these modes in this exact order:
-
-| Press sequence / mode index | Mode | Reference window size | Current status |
-| --- | --- | --- | --- |
-| Startup / 0 | 4:3 original | 960 × 720 | Original-aspect fallback |
-| 1 | 16:9 stretch | 1280 × 720 | Window stretch user-confirmed |
-| 2 | Fill | 1280 × 720 preset; presentation stretches to window | Stretch, not extra 3D visibility |
-| 3 | 17:9 stretch | 1360 × 720 | Added; runtime testing incomplete |
-| 4 | 21:9 stretch | 1680 × 720 | Added; runtime testing incomplete |
-| 5 | 17:9 projection | 1360 × 720 | Experimental, unverified |
-| 6 | 21:9 projection | 1680 × 720 | Experimental, unverified |
-| 7 | 16:9 projection | 1280 × 720 | Experimental, unverified |
-
-After mode 7, another **F9** returns to mode 0. The width presets apply only in windowed mode; the shortcut still updates the selected mode in fullscreen. Framebuffer stretching **does not** reveal extra 3D scenery. The projection modes call the framework widescreen projection path, but actual extended field of view, culling, HUD, menus and FMV framing require further validation.
-
-**Implementation reference:** [main.cpp runtime patch](runtime_patches/psxrecomp_runtime__src__main.cpp.patch). The binding table above documents the checked-in source patch and user-reported behaviour; it does not claim all combinations have been tested in the latest published executable.
-
-## Contents
-
-- `generated/`: MIPS-to-C generated game program/overlay code produced in development (potentially game-derived copyrighted material; see legal note).
-- `seeds/`, `game.toml`: game identity, recompiler and overlay settings.
-- `CMakeLists.txt`, `build-windows.ps1`, `compat/`: Windows build files.
-- `runtime_patches/`: source diffs against **PSXRecomp revision `8077e71098ce0347d7d41d267630bc856816cf77`**. These cover input/display/FPS/OSD work and related compatibility edits.
-- `Launch_*.cmd`: reference launcher commands from Stage 15B.3; run from your **build distribution folder** alongside the EXE.
-- `docs/`: test history, roadmap, original scripts/compile diagnostics.
-
-## Building
-
-1. Obtain the exact PSXRecomp revision above from its upstream project. Consult its **PolyForm Noncommercial 1.0.0** terms; commercial use requires separate permission. Extract as `psxrecomp/` beside this README.
-2. Apply patches in `runtime_patches/` from the `psxrecomp/` directory. With Git installed: `git apply ../runtime_patches/*.patch` on compatible Git Bash, or apply individually using `git apply ../runtime_patches/<patch-file>`. The patches represent modifications **to the upstream framework**, not to the game-generated sources.
-3. Install the required Windows x64 C/C++ toolchain, CMake, Ninja, Python, SDL3 dependencies and use `build-windows.ps1` as a starting point. The tested development environment cross-compiled from Linux using LLVM-MinGW UCRT and SDL3 3.4.18; the Windows PowerShell build has since passed GitHub Actions.
-4. Supply your **own legally obtained** Backstage Assault USA BIN/CUE separately under `disc/` as configured in `game.toml`, with any required BIOS/runtime resources under the locations expected by PSXRecomp. Original discs and commercial game images are not included; selected graphics reference sheets are shown above.
-5. Build and run the result, for example through a `Launch_*.cmd` file from the executable directory.
-
-**Reproducibility caveat:** Stage 15B.3 compiled successfully with this local framework working tree, but the public-source layout has since compiled successfully in GitHub Actions; runtime testing of the published build remains pending. See [build notes](docs/BUILD_AND_PROVENANCE.md).
-
-## Next improvements
-
-See [ROADMAP.md](docs/ROADMAP.md): actual extended widescreen visibility and 17:9/21:9 testing, automatic game camera plus right-analogue manual control, improved video/MDEC playback and block smoothing, HDD file-backed virtual CD reads with timing preserved, advanced options integrated in game, additional diagnostics and regression testing.
-
 ## Proposed expansion — WCW Mayhem crossover roster
 
 Future research only; not implemented. Combine the 1999 and 2000 PlayStation rosters while preserving the original Backstage Assault roster and saves. References: [WCW Mayhem RECOMP](https://github.com/dotGrx/WCW-Mayhem-RECOMP) (technical reference, no original game data included) and [Mayhem roster reference](https://www.wcwsite.com/video-games/wcw-mayhem). The following is a planning inventory, not a verified extraction of Mayhem's internal roster.
@@ -368,7 +383,7 @@ Future research only; not implemented. Combine the 1999 and 2000 PlayStation ros
 - Alternate personas: Wolfpac Sting and Wrath (already represented as Sting and Brian Clark respectively).
 - Further Mayhem availability checks: Vincent, Kendall Windham, Scotty Riggs, Meng, The Barbarian, Steven Regal, Lenny Lane, Lodi. Do not assume these are all present until checked against the disc.
 
-The initial 31-entry candidate inventory would yield up to 89 named/alternate entries plus six custom slots (95 total), or 87 distinct named individuals if the two alternate personas are counted only once. This is a provisional planning estimate, not a verified final roster size.
+Final roster size is undetermined until candidate identities, asset availability, alternate personas and engine limits are verified.
 
 ### Factions and historical lineups
 
