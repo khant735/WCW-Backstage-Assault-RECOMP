@@ -302,15 +302,16 @@ The illustration is AI-generated concept artwork inspired by the 1991 footage, n
 
 ## Function-key hotkeys (Windows build)
 
-The following **F-key shortcuts are explicitly handled** by the checked-in `runtime_patches/psxrecomp_runtime__src__main.cpp.patch`. They are host-side Windows recompilation controls, not original PS1 controller commands. Functionality in a downloaded release depends on which runtime patches that particular build includes.
+The following **F-key shortcuts** are documented from the checked-in runtime patch and user-confirmed behaviour. They are host-side Windows recompilation controls, not original PS1 controller commands. Functionality in a downloaded release depends on which runtime patches that particular build includes.
 
 | Key | Function | Behaviour / current limitations |
 | --- | --- | --- |
+| **F6** | Toggle scanlines | Turns the scanline display effect on or off (user-confirmed). |
 | **F9** | Cycle display modes | Switches to the next of eight display modes; wraps back to 4:3 after the final mode. In windowed mode, resizes the window to a preset width at 720 pixels high. Stretch and projection modes are not equivalent: projection modes attempt to change the rendering aspect ratio. Experimental projection visibility, clipping and HUD compatibility remain unverified in gameplay. Disabled during netplay. |
 | **F10** | Advanced Options / Cheats window | Opens a separate experimental host-side cheats window when the patched SDL3 runtime is used. Within that window, **F10** or **Esc** navigates back from a cheat detail or closes the top-level window. Arrow keys navigate; Enter/Space select; gamepad D-pad and A/B are also handled. This is **not** integration with the game's original Global Options menu; individual cheat effects are experimental and may affect saved games. Disabled during netplay. |
 | **F11** | Toggle FPS telemetry | Toggles the runtime's FPS/performance reporting. This does not uncap the game's frame rate or alter its speed. The framework's separately configurable performance-display key binding may also toggle the same telemetry. |
 
-The patch does **not** introduce WCW-specific F1–F8 or F12 actions. Other function-key behaviour, if any, may come from the upstream PSXRecomp runtime, user key mapping or the particular packaged build; it has not been verified as a WCW-specific shortcut here.
+No WCW-specific F1–F5, F7–F8 or F12 actions have been identified in the patch. Other function-key behaviour, if any, may come from the upstream PSXRecomp runtime, user key mapping or the particular packaged build; it has not been verified as a WCW-specific shortcut here.
 
 ### F9 display mode cycle
 
@@ -329,7 +330,7 @@ Press **F9** repeatedly to advance through these modes in this exact order:
 
 After mode 7, another **F9** returns to mode 0. The width presets apply only in windowed mode; the shortcut still updates the selected mode in fullscreen. Framebuffer stretching **does not** reveal extra 3D scenery. The projection modes call the framework widescreen projection path, but actual extended field of view, culling, HUD, menus and FMV framing require further validation.
 
-**Implementation reference:** [main.cpp runtime patch](runtime_patches/psxrecomp_runtime__src__main.cpp.patch). The binding table above documents the checked-in source patch and previously observed tests; it does not claim all combinations have been tested in the latest published executable.
+**Implementation reference:** [main.cpp runtime patch](runtime_patches/psxrecomp_runtime__src__main.cpp.patch). The binding table above documents the checked-in source patch and user-reported behaviour; it does not claim all combinations have been tested in the latest published executable.
 
 ## Contents
 
