@@ -1,0 +1,11 @@
+diff --git a/runtime/src/freeze_heartbeat.c b/runtime/src/freeze_heartbeat.c
+--- a/runtime/src/freeze_heartbeat.c
++++ b/runtime/src/freeze_heartbeat.c
+@@ -517,5 +517,7 @@
+      * the other thread, which is what sent the fatal (kind 4) path into
+      * the SuspendThread stack walkers on the main thread. */
++    extern int wcw_diag_enabled(int);
++    if (!wcw_diag_enabled(5)) return 0;
+     uint32_t wedge_kind = s_last_wedge_kind;
+ 
+ #ifdef _WIN32

@@ -1,0 +1,11 @@
+diff --git a/runtime/src/crash_trace.c b/runtime/src/crash_trace.c
+--- a/runtime/src/crash_trace.c
++++ b/runtime/src/crash_trace.c
+@@ -350,5 +350,7 @@
+ /* ── Main entry ──────────────────────────────────────────────────────── */
+ 
+ void psx_crash_trace_dump(const char *reason, void *seh_info) {
++    extern int wcw_diag_enabled(int);
++    if (!wcw_diag_enabled(5)) return;
+     /* Pre-allocate large stack buffer; avoid heap on SEH path. */
+     static char buf[8 * 1024 * 1024]; /* 8 MB */
