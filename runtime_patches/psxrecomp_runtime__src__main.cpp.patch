@@ -479,7 +479,7 @@
      sdl_window = SDL_CreateWindow(
          window_title.c_str(),
          SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-@@ -17551,6 +17866,11 @@
+@@ -17551,5 +17866,10 @@
          const int tex_scale = netplay_cpu_auth_gpu() ? 1 : g_video_scale;
          g_logical_w = 480 * g_video_aspect_num * tex_scale / g_video_aspect_den;
          SDL_RenderSetLogicalSize(sdl_renderer, g_logical_w, 480 * tex_scale);
@@ -490,4 +490,12 @@
 +#endif
      }
    }
- 
+@@ -18065,7 +18385,7 @@
+      * see exactly which targets led to the null PC. (CLAUDE.md ring-buffer
+      * model: consume the always-on ring after the fact, not arm-and-time.) */
+     {
+-        FILE* tf = std::fopen("psx_cps_exit_trace.json", "wb");
++        FILE* tf = wcw_diag_enabled(1) ? std::fopen("psx_cps_exit_trace.json", "wb") : nullptr;
+         if (tf) {
+             std::fprintf(tf, "{\n  \"final_pc\": \"0x%08X\",\n  \"final_ra\": \"0x%08X\",\n"
+                             "  \"final_sp\": \"0x%08X\",\n  \"fntrace_seq\": %llu,\n  \"tail\": [\n",
