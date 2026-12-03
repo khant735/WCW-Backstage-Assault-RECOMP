@@ -300,20 +300,36 @@ The illustration is AI-generated concept artwork inspired by the 1991 footage, n
 - Stage 15B.3: added experimental 16:9, 17:9 and 21:9 projection modes using the framework GTE widescreen path. It **compiled** but user gameplay verification of increased field of view, clipping and HUD is still pending.
 - Optional separate `AdvancedOptions.exe` existed in a Stage 15A distribution; it is **not integrated** into the original menu. It is not included in this source archive.
 
-## Display modes (F9)
+## Function-key hotkeys (Windows build)
 
-| Mode | Reference window size | Current status |
+The following **F-key shortcuts are explicitly handled** by the checked-in `runtime_patches/psxrecomp_runtime__src__main.cpp.patch`. They are host-side Windows recompilation controls, not original PS1 controller commands. Functionality in a downloaded release depends on which runtime patches that particular build includes.
+
+| Key | Function | Behaviour / current limitations |
 | --- | --- | --- |
-| 4:3 original | 960 × 720 | Fallback |
-| 16:9 stretch | 1280 × 720 | Window stretch confirmed |
-| Fill | Window-dependent | Stretch mode |
-| 17:9 stretch | 1360 × 720 | Added; needs testing |
-| 21:9 stretch | 1680 × 720 | Added; needs testing |
-| 17:9 projection | 1360 × 720 | Experimental; not yet confirmed in game |
-| 21:9 projection | 1680 × 720 | Experimental; not yet confirmed in game |
-| 16:9 projection | 1280 × 720 | Experimental; not yet confirmed in game |
+| **F9** | Cycle display modes | Switches to the next of eight display modes; wraps back to 4:3 after the final mode. In windowed mode, resizes the window to a preset width at 720 pixels high. Stretch and projection modes are not equivalent: projection modes attempt to change the rendering aspect ratio. Experimental projection visibility, clipping and HUD compatibility remain unverified in gameplay. Disabled during netplay. |
+| **F10** | Advanced Options / Cheats window | Opens a separate experimental host-side cheats window when the patched SDL3 runtime is used. Within that window, **F10** or **Esc** navigates back from a cheat detail or closes the top-level window. Arrow keys navigate; Enter/Space select; gamepad D-pad and A/B are also handled. This is **not** integration with the game's original Global Options menu; individual cheat effects are experimental and may affect saved games. Disabled during netplay. |
+| **F11** | Toggle FPS telemetry | Toggles the runtime's FPS/performance reporting. This does not uncap the game's frame rate or alter its speed. The framework's separately configurable performance-display key binding may also toggle the same telemetry. |
 
-**F11** toggles FPS reporting. **F10** was designated for advanced options, but full in-game menu integration is not done. Stretching the framebuffer is **not** true widescreen; extra 3D scenery requires projection/culling changes and testing. Menu/2D/video framing may require separate fixes.
+The patch does **not** introduce WCW-specific F1–F8 or F12 actions. Other function-key behaviour, if any, may come from the upstream PSXRecomp runtime, user key mapping or the particular packaged build; it has not been verified as a WCW-specific shortcut here.
+
+### F9 display mode cycle
+
+Press **F9** repeatedly to advance through these modes in this exact order:
+
+| Press sequence / mode index | Mode | Reference window size | Current status |
+| --- | --- | --- | --- |
+| Startup / 0 | 4:3 original | 960 × 720 | Original-aspect fallback |
+| 1 | 16:9 stretch | 1280 × 720 | Window stretch user-confirmed |
+| 2 | Fill | 1280 × 720 preset; presentation stretches to window | Stretch, not extra 3D visibility |
+| 3 | 17:9 stretch | 1360 × 720 | Added; runtime testing incomplete |
+| 4 | 21:9 stretch | 1680 × 720 | Added; runtime testing incomplete |
+| 5 | 17:9 projection | 1360 × 720 | Experimental, unverified |
+| 6 | 21:9 projection | 1680 × 720 | Experimental, unverified |
+| 7 | 16:9 projection | 1280 × 720 | Experimental, unverified |
+
+After mode 7, another **F9** returns to mode 0. The width presets apply only in windowed mode; the shortcut still updates the selected mode in fullscreen. Framebuffer stretching **does not** reveal extra 3D scenery. The projection modes call the framework widescreen projection path, but actual extended field of view, culling, HUD, menus and FMV framing require further validation.
+
+**Implementation reference:** [main.cpp runtime patch](runtime_patches/psxrecomp_runtime__src__main.cpp.patch). The binding table above documents the checked-in source patch and previously observed tests; it does not claim all combinations have been tested in the latest published executable.
 
 ## Contents
 
