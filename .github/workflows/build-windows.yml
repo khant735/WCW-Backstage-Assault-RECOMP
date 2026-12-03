@@ -133,6 +133,24 @@ jobs:
           $options = Get-ChildItem build-release -Recurse -Filter AdvancedOptions.exe | Select-Object -First 1
           if (!$options) { throw 'AdvancedOptions.exe missing' }
           Copy-Item $options.FullName dist
+          # Inspect PE imports before shipping: no compiler runtime DLLs may be missing.
+          python -m pip install pefile
+          if ($LASTEXITCODE -ne 0) { throw 'PE inspection dependency installation failed' }
+          @'
+          import pefile
+          from pathlib import Path
+          import os
+          root = Path("dist")
+          system = Path(os.environ["SystemRoot"]) / "System32"
+          for exe in root.glob("*.exe"):
+              pe = pefile.PE(str(exe))
+              imports = [entry.dll.decode("ascii") for entry in getattr(pe, "DIRECTORY_ENTRY_IMPORT", [])]
+              print(exe.name, imports)
+              missing = [name for name in imports if not (root / name).is_file() and not (system / name).is_file() and not name.lower().startswith(("api-ms-win-", "ext-ms-win-"))]
+              if missing:
+                  raise SystemExit(f"{exe.name}: missing packaged dependencies: {missing}")
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Executable dependency validation failed' }
           Copy-Item game.toml,Launch.cmd,Launch_*.cmd dist
           Copy-Item mods dist/mods -Recurse
           @'

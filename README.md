@@ -13,7 +13,7 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 | [Latest successful development build (3 December 2026)](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/actions/runs/47198739802) | Commit [`71219c1`](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/commit/71219c162cebf36dbed831d069577bf47baec845): compilation, packaging and artifact upload passed. Download the `WCW-Windows-x64` Actions artifact. |
 | [Published pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) | Older published build; does not necessarily contain the latest F8 changes. |
 
-The latest development package contains the game executable and `AdvancedOptions.exe`. Extract the package before running it and supply your own USA SLUS-01274 disc image. Successful compilation is not proof of gameplay compatibility.
+The linked development package contains both executables, but user testing found that AdvancedOptions.exe cannot start because libunwind.dll is missing. A subsequent source fix statically links its compiler runtime and adds a packaging dependency check; a new build and runtime test are required. Extract the package before running it and supply your own USA SLUS-01274 disc image. Successful compilation is not proof of gameplay compatibility.
 
 ## Implemented features and testing status
 
