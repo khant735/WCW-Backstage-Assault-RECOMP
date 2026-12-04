@@ -33,3 +33,16 @@ Purpose: decode every nested asset format and reconstruct wrestler/CAW costumes.
 6. Integrate validated implementations into Save Editor.
 
 No claim of completed extractor, original asset validation in this session, or verified geometry decoding. Update this checkpoint after each substantial milestone.
+
+## Superseding checkpoint: triple conversation retrieval, latest substantive milestone 22:25 UTC
+Earlier resume list above is historical, not the current starting point. Recovered prior assistant reports, not independently rerun tests:
+- 7,104 entries, 261 nested BIGs, 11 extensions, 367 standalone PSH. RefPack 5,955/5,955 decoded: 5,879 PUP (all SHPP at +0x310), 64 BIN, 12 PAL. Five archives investigated, 13 remaining reported.
+- Inventory artifacts WCW_payload_audit.csv and audit_payloads.py.
+- Huffman 30/32/34 FB native algorithms reported recovered; BPE 12/12 native and 7/7 MIPS tests; RLE 16/16 MIPS; DXT1 1000/1000 blocks and 7/7 textures.
+- Dispatcher 80065AE0, size 80065C04, RefPack 80066EF8, DXT1 800675C8, Huffman 80065FA0, BPE 80065D84, RLE 80066BE0. Jump table 800130A0, 59 entries/236 bytes, raw entries still pending. Reported signature second byte FB or 32; standalone RLE 31. Exact 18 FB and extended header mapping pending.
+- 22:16 universal package ea_universal_decoder.zip, 32/32 synthetic tests reported: ea_universal.py, ea_archive_reference.py, ea_huffman_reference.py, ea_bpe_reference.py, ea_rle_reference.py, ea_dxt_reference.py, test_ea_universal.py. Recover actual bytes; real-disc integration pending.
+- 22:18 Save Editor source audit: src/WCWSaveEditor.py already contains decode_refpack (Stage74), BIGF/BIG4 parsing, nested extraction, BIN/CUE, embedded Filelist, SHPP processing, PUP palette and CAW material binding. C0FB not found in inspected implementation; PUP mask runtime order unverified. Existing code must be reused. See https://github.com/khant735/WCW-Backstage-Assault-Save-Editor
+- 22:21 V3O geometry reported mapped: 8-byte vertices, 40-byte triangles, 52-byte quads, dual index encodings, half-texel UV correction/vertical inversion, two reference texture pages.
+- 22:25 latest unfinished task: scan 57 generated C shards for native V3O loader instruction patterns, candidate offsets 02/04/06/08, 18/1C/24, 38. Scan not executed; no verified loader address. Group-joint assignments, hierarchy, matrices, translations, stationary pose, normals/lighting unresolved.
+
+Current priorities: recover actual prior artifacts; verify raw jump table and real-disc universal decoder; execute V3O scan; reconcile both repos and remaining archive inventory. Do not restart completed work. Conversation retrieval is not exhaustive and reported tests are not fresh validation.
