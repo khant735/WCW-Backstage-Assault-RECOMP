@@ -39,7 +39,7 @@ static void wcw_costume_trace(CPUState *cpu, unsigned pc) {
 if 'wcw_costume_trace(' in s: raise SystemExit('Already instrumented')
 inc='#include "psx_runtime.h"'
 assert s.count(inc)==1
-for addr in ('800DEE14','800DF38C','800DF3C0','800C6ACC','800C6AD8','800C2690','800C29B8','800C26A4','800ED624','800E90F4','800E9140','800E9180','800E918C','800E91D0'):
+for addr in ('800DEE14','800DF38C','800DF3C0','800C6ACC','800C2690','800C29B8','800C26A4','800ED624','800E90F4','800E9140','800E9180','800E918C','800E91D0'):
     pattern=rf'(    if \(psx_slice_block\(cpu, 0x{addr}u, [^\n]+\)\) return;\n#endif\n)'
     s,n=re.subn(pattern,lambda m:m[0]+f'    wcw_costume_trace(cpu, 0x{addr}u);\n',s)
     if n!=1: raise SystemExit(f'{addr}: expected one site, found {n}')
