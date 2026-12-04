@@ -1,0 +1,12 @@
+diff --git a/runtime/src/overlay_capture.c b/runtime/src/overlay_capture.c
+--- a/runtime/src/overlay_capture.c
++++ b/runtime/src/overlay_capture.c
+@@ -489,6 +489,8 @@
+     uint32_t page_sz;
+     int      first_region;
+     page_sz = 4096u;
++    extern int wcw_diag_enabled(int);
++    if (!wcw_diag_enabled(1)) return 0;
+     f = fopen(path, "wb");
+     if (!f) return 0;
+ 
