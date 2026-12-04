@@ -9,3 +9,12 @@ diff --git a/runtime/src/freeze_heartbeat.c b/runtime/src/freeze_heartbeat.c
      uint32_t wedge_kind = s_last_wedge_kind;
  
  #ifdef _WIN32
+@@ -1100,6 +1102,8 @@
+     char tmp_path[64];
+     snprintf(tmp_path, sizeof(tmp_path), HB_FILE ".tmp");
+ 
++    extern int wcw_diag_enabled(int);
++    if (!wcw_diag_enabled(1) || !wcw_diag_enabled(5)) return;
+     FILE *f = fopen(tmp_path, "wb");
+     if (!f) return;
+     fwrite(buf, 1, (size_t)n, f);
