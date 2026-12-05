@@ -295,6 +295,20 @@ AI-generated Create-A-Superstar concepts inspired by classic television characte
 
 These individual concept illustrations are not verified renders of original game assets. Blood effects, model detail and resolution comparisons are illustrative.
 
+### Historical celebrity guests / film crossover characters
+
+Potential guest-character and Create-A-Superstar concepts inspired by actual WCW appearances, not implemented roster additions.
+
+| Character | WCW event | Date | Film promotion |
+| --- | --- | --- | --- |
+| RoboCop | Capital Combat: The Return of RoboCop | 19 May 1990 | RoboCop 2 |
+| Chucky | WCW Monday Nitro | 12 October 1998 | Bride of Chucky |
+
+- **RoboCop:** At the D.C. Armory in Washington, D.C., RoboCop rescued Sting from a ringside cage after the Four Horsemen trapped him inside, tearing away the cage door.
+- **Chucky:** Appeared on the video screen during Rick Steiner's interview with Mean Gene Okerlund, taunting Rick and supporting Scott Steiner ahead of Halloween Havoc 1998.
+
+Neither character competed in an official WCW wrestling match. Their inclusion as playable characters would be a proposed fictional extension of the roster.
+
 ## Proposed multi-level cage matches
 
 ![WCW multi-level cage variants — Tower of Doom, Doomsday Cage and Triple Cage](WCW%20Multi-Level%20Cage%20Variants%20Compared%20%281%29.png)
