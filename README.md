@@ -350,27 +350,45 @@ Sources: [Rhodes' autobiography excerpt](https://smarkside.fi/arviot/kirjat/rist
 
 SE7EN did not wrestle a documented match under this persona; Rhodes subsequently competed under his own name. The two AI-generated images are proposed CAW/alternate-attire concepts informed by period photographs and broadcast footage, not implemented game assets. Costume details that are obscured in archival footage are artistic approximations.
 
-**Costume encumbrance — proposed gameplay mechanic:** Inspired by Rhodes's own estimate of the coat's 50 lb (22.7 kg) weight, SE7EN's heavy attire could increase match difficulty through reduced mobility, faster stamina depletion and slower recovery. The following are illustrative balancing targets relative to standard attire, not implemented or tested values.
+**Functional costume attributes — proposed powerhouse and encumbrance mechanics:** Costumes should provide tactical advantages as well as disadvantages, rather than being purely cosmetic. Inspired by Rhodes's estimate of his 50 lb (22.7 kg) coat, SE7EN's heavy leather jacket/cloak could turn him into a slower but more powerful wrestler, dealing greater damage and resisting impacts at the expense of mobility, stamina and recovery.
 
 | Gameplay attribute | Proposed modifier |
 | --- | ---: |
-| Walking speed | −10% |
-| Running speed | −20% |
-| Stamina consumption | +30% |
-| Stamina recovery rate | −25% |
-| Grapple escape speed | −15% |
-| Knockdown recovery speed | −20% |
-| Climbing speed | −25% |
+| Punch damage | +20% |
+| Grapple damage | +15% |
+| Running attack damage | +25% |
+| Damage resistance | +15% |
+| Knockdown resistance | +20% |
+| Walking speed | −15% |
+| Running speed | −25% |
 | Attack speed | −10% |
-| Blunt impact damage to covered areas | −10% |
+| Stamina consumption | +25% |
+| Stamina recovery rate | −20% |
+| Ground recovery speed | −15% |
+| Grapple escape speed | −15% |
+| Climbing speed | −25% |
 
-- Progressive fatigue during sustained activity, with slower recovery between exertions.
-- Optional mid-match cloak removal to restore normal mobility and stamina behaviour.
-- Limited protection from thick leather, balanced against reduced agility.
+These are illustrative balancing targets relative to standard attire, not implemented or tested values. Offensive bonuses are an intentional arcade gameplay abstraction, not a literal physical consequence of clothing weight.
+
+| Costume type | Advantages | Disadvantages |
+| --- | --- | --- |
+| Heavy leather cloak | Power, protection and impact damage | Reduced speed and stamina |
+| Leather jacket | Moderate protection and impact damage | Reduced mobility |
+| Lightweight wrestling attire | Speed, agility and recovery | Less protection |
+| Heavy boots | Increased kicking damage | Reduced running speed |
+| Padded clothing / armour | Damage absorption | Increased fatigue |
+| Gloves | Increased punching effectiveness | Potentially reduced grappling ability |
+| Straitjacket | Restrains an opponent when applied | Restricted punching, grappling and blocking for wearer |
+
+- Progressive fatigue during sustained activity and slower recovery between exertions.
+- Optional mid-match jacket/cloak removal restores mobility and stamina recovery but sacrifices powerhouse and protection bonuses.
+- Removable clothing could become usable weapons.
+- Individual CAW clothing parts could contribute stackable, bounded modifiers; track equipment weight separately from wrestler body weight.
+- Each of a wrestler's four costumes could offer a distinct gameplay style without permanently altering base attributes.
 - Greater difficulty climbing ladders, scaffolding and backstage objects.
-- CPU opponents could exploit fatigue and reduced mobility; the same encumbrance rules should apply to human and CPU wrestlers.
-- Optional Match Rules setting: **Costume Encumbrance — Off / Arcade / Realistic**, preserving original gameplay when disabled.
-- Extend the system to CAW clothing and accessories, including heavy jackets, boots and armour, and other character concepts such as RoboCop. Track equipment weight separately from wrestler body weight.
+- CPU wrestlers could adapt their tactics to their own and opponents' attire; identical rules apply to human and CPU wrestlers.
+- Optional Match Rules setting: **Costume Attributes / Encumbrance — Off / Arcade / Realistic**, preserving original gameplay when disabled. Arcade could enable offensive bonuses, while Realistic could emphasise weight, protection and movement restrictions.
+- Extend the system to CAW clothing, accessories and other character concepts such as RoboCop, and share the restrictive-equipment system with the proposed straitjacket match variants below.
 
 The 50 lb figure is a historical personal estimate rather than an independently measured weight. These mechanics are a future design proposal; no gameplay code has been changed.
 
