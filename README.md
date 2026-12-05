@@ -374,6 +374,12 @@ SE7EN did not wrestle a documented match under this persona; Rhodes subsequently
 
 The 50 lb figure is a historical personal estimate rather than an independently measured weight. These mechanics are a future design proposal; no gameplay code has been changed.
 
+**Straitjacket Caged Heat — historical match inspiration:** At WCW Mayhem on 26 November 2000, Scott Steiner defeated Booker T by technical submission with the Steiner Recliner to win the WCW World Heavyweight Championship. A straitjacket was suspended inside the enclosed steel cage as optional equipment; pinfall or submission remained the victory conditions. Booker T put the jacket on Steiner, but Steiner broke free. WCW also staged a dedicated straitjacket match between Steiner and Kevin Nash on Monday Nitro, 31 July 2000.
+
+For RECOMP, this suggests extending costume encumbrance beyond weight to a separate restrictive-equipment state: limited arm-based attacks, blocking, grappling and climbing; reduced escape and recovery capabilities; and an equipment escape mechanic. A proposed Caged Heat variant could feature a retrievable straitjacket, while a separate straitjacket match variant could use equipment application as its objective. These are proposed game mechanics, not implemented features.
+
+Historical references: [Mayhem 2000 match recap](https://wcwin2000.wordpress.com/2014/03/22/mayhem-2000-november-26th-2000/), [Caged Heat rules and match discussion](https://forums.prowrestlingonly.com/topic/45554-2000-11-26-wcw-mayhem-booker-t-vs-scott-steiner-caged-heat/), [WCW Nitro 2000 results](https://thehistoryofwwe.com/wcw-monday-nitro-2000/).
+
 *Unofficial fan theory: Could SE7EN actually be Len Goodman in disguise? After all, nobody delivered a more convincing “SEVEN!”*
 
 Historical references: [September vignette archive](https://forums.prowrestlingonly.com/topic/29373-1999-09-27-wcw-nitro-seven-vignette/), [October promotional footage](https://www.youtube.com/watch?v=SDTbGrq94yk), [8 November 1999 Nitro recap](https://ddtdigest.com/updates/1999111m.htm), [debut recap and venue](https://kbwrestlingreviews.com/2015/04/01/monday-nitro-november-8-1999-holy-sweet-mother-of-goodness/).
