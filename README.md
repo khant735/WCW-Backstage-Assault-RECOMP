@@ -317,6 +317,10 @@ Neither character competed in an official WCW wrestling match. Their inclusion a
 
 SE7EN (also known as Seven) was a short-lived supernatural persona portrayed by Dustin Rhodes in late 1999, following his return from the WWF. His entrance attire included a broad black hat, full white face makeup, red eye makeup and an elaborate black leather coat with layered chest panels, sleeve strips and metal fasteners.
 
+**Costume and cinematic influences:** In his 2010 autobiography, *Cross Rhodes: Goldust, Out of the Darkness*, Dustin Rhodes recalled designing the elaborate, thick leather coat himself, estimating its weight at 50 lb (approximately 22.7 kg). He explicitly compared it to Pinhead's coat in the *Hellraiser* films. Rhodes also likened his shaved head, white face paint and red eyes to Uncle Fester. In a 2007 interview he identified *Dark City* (1998) as an inspiration for the wider Seven character. These are useful references for the layered leather costume and supernatural presentation, rather than evidence of an official Hellraiser crossover.
+
+Sources: [Rhodes' autobiography excerpt](https://smarkside.fi/arviot/kirjat/risteyksesta-toiseen-dustin-rhodesin-omaelamakerta/), [2007 In Your Head interview recap](https://www.onlineworldofwrestling.com/recap-of-dustin-rhodes-on-in-your-head/).
+
 | WCW television event | Date | Appearance |
 | --- | --- | --- |
 | Monday Nitro | 27 September 1999 | Early promotional vignette, as catalogued by Pro Wrestling Only. |
