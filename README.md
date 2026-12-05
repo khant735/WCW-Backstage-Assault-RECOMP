@@ -327,6 +327,8 @@ SE7EN (also known as Seven) was a short-lived supernatural persona portrayed by 
 
 SE7EN did not wrestle a documented match under this persona; Rhodes subsequently competed under his own name. The two AI-generated images are proposed CAW/alternate-attire concepts informed by period photographs and broadcast footage, not implemented game assets. Costume details that are obscured in archival footage are artistic approximations.
 
+*Unofficial fan theory: Could SE7EN actually be Len Goodman in disguise? After all, nobody delivered a more convincing “SEVEN!”*
+
 Historical references: [September vignette archive](https://forums.prowrestlingonly.com/topic/29373-1999-09-27-wcw-nitro-seven-vignette/), [October promotional footage](https://www.youtube.com/watch?v=SDTbGrq94yk), [8 November 1999 Nitro recap](https://ddtdigest.com/updates/1999111m.htm), [debut recap and venue](https://kbwrestlingreviews.com/2015/04/01/monday-nitro-november-8-1999-holy-sweet-mother-of-goodness/).
 
 ## Proposed multi-level cage matches
