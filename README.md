@@ -309,6 +309,26 @@ Potential guest-character and Create-A-Superstar concepts inspired by actual WCW
 
 Neither character competed in an official WCW wrestling match. Their inclusion as playable characters would be a proposed fictional extension of the roster.
 
+### Historical WCW personas — SE7EN (Dustin Rhodes)
+
+![SE7EN — character concept 1](f977c175-a7c9-47c8-b050-ec28cd27ed79.png)
+
+![SE7EN — character concept 2](c4a6b7fb-c25c-45c3-bdec-f5cc06e0dbe0.png)
+
+SE7EN (also known as Seven) was a short-lived supernatural persona portrayed by Dustin Rhodes in late 1999, following his return from the WWF. His entrance attire included a broad black hat, full white face makeup, red eye makeup and an elaborate black leather coat with layered chest panels, sleeve strips and metal fasteners.
+
+| WCW television event | Date | Appearance |
+| --- | --- | --- |
+| Monday Nitro | 27 September 1999 | Early promotional vignette, as catalogued by Pro Wrestling Only. |
+| Monday Nitro | 4 October 1999 | Promotional vignette. |
+| Monday Nitro | 11 October 1999 | Promotional vignette. |
+| Monday Nitro | 18 October 1999 | Promotional vignette. |
+| Monday Nitro — Conseco Fieldhouse, Indianapolis, Indiana | 8 November 1999 | Live debut: Rhodes floated towards the ring using a suspension rig, then abandoned the persona during an in-ring worked-shoot promo, comparing his outfit to Uncle Fester. |
+
+SE7EN did not wrestle a documented match under this persona; Rhodes subsequently competed under his own name. The two AI-generated images are proposed CAW/alternate-attire concepts informed by period photographs and broadcast footage, not implemented game assets. Costume details that are obscured in archival footage are artistic approximations.
+
+Historical references: [September vignette archive](https://forums.prowrestlingonly.com/topic/29373-1999-09-27-wcw-nitro-seven-vignette/), [October promotional footage](https://www.youtube.com/watch?v=SDTbGrq94yk), [8 November 1999 Nitro recap](https://ddtdigest.com/updates/1999111m.htm), [debut recap and venue](https://kbwrestlingreviews.com/2015/04/01/monday-nitro-november-8-1999-holy-sweet-mother-of-goodness/).
+
 ## Proposed multi-level cage matches
 
 ![WCW multi-level cage variants — Tower of Doom, Doomsday Cage and Triple Cage](WCW%20Multi-Level%20Cage%20Variants%20Compared%20%281%29.png)
