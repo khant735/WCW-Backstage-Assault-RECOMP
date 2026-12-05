@@ -309,6 +309,25 @@ Potential guest-character and Create-A-Superstar concepts inspired by actual WCW
 
 Neither character competed in an official WCW wrestling match. Their inclusion as playable characters would be a proposed fictional extension of the roster.
 
+### Proposed time-limit decisions and video-screen verdicts
+
+Chucky's appearance on the arena video screen during WCW Monday Nitro on 12 October 1998 provides a historical reference for a presentation similar to the TitanTron victory screens in WWF Attitude (1999).
+
+Reference screenshots from the Nintendo 64 version of WWF Attitude show both singles and tag-team results using the wording **"Wins by decree from Vince McMahon"**, with the winning wrestler(s) displayed on the TitanTron. Player recollection suggests this occurred when the match timer expired without a conventional victory. The exact trigger and winner-selection algorithm remain unverified.
+
+A proposed WCW Backstage Assault RECOMP equivalent could offer configurable time-limit outcomes:
+
+- Time-limit draw.
+- Damage-based decision (least damaged wrestler wins).
+- Performance-based decision (most dominant wrestler wins).
+- Authority decree from a WCW personality, such as Eric Bischoff, Vince Russo, Ric Flair or Commissioner Cat.
+- Random decision.
+- No decision (continue the match beyond the time limit).
+
+A WCW Nitro-style video screen could display the winning wrestler(s), dynamic result text and optional prerecorded dialogue. Chucky could make a rare guest appearance to announce a humorous verdict, reflecting his original WCW video-screen appearance rather than requiring a playable 3D model. This concept could complement the project's FMV/MP4 playback research and provide alternative outcomes when pinfalls, submissions and knockouts are disabled.
+
+**Status:** Proposed feature; not implemented. The original WWF Attitude timer-expiry behaviour requires further verification.
+
 ### Historical WCW personas — SE7EN (Dustin Rhodes)
 
 ![SE7EN — character concept 1](f977c175-a7c9-47c8-b050-ec28cd27ed79.png)
