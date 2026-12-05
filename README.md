@@ -313,7 +313,7 @@ Neither character competed in an official WCW wrestling match. Their inclusion a
 
 Chucky's appearance on the arena video screen during WCW Monday Nitro on 12 October 1998 provides a historical reference for a presentation similar to the TitanTron victory screens in WWF Attitude (1999).
 
-Reference screenshots from WWF Attitude, a multiplatform title also released for PlayStation and Dreamcast, show both singles and tag-team results using the wording **"Wins by decree from Vince McMahon"**, with the winning wrestler(s) displayed on the TitanTron. Player recollection suggests this occurred when the match timer expired without a conventional victory. The exact trigger and winner-selection algorithm remain unverified.
+Reference screenshots from WWF Attitude show both singles and tag-team results using the wording **"Wins by decree from Vince McMahon"**, with the winning wrestler(s) displayed on the TitanTron. Player recollection suggests this occurred when the match timer expired without a conventional victory. The exact trigger and winner-selection algorithm remain unverified.
 
 A proposed WCW Backstage Assault RECOMP equivalent could offer configurable time-limit outcomes:
 
