@@ -11,7 +11,7 @@ if(TARGET miniz)
   add_library(ZLIB::ZLIB ALIAS wcw_zlib_compat)
 endif()
 psxrecomp_add_game_runtime(psx-runtime
- PRELOADED_MODS_DIR NONE
+ PRELOADED_MODS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/mods/preloaded"
  WINDOW_TITLE "WCW Backstage Assault Recompiled"
  EXE_NAME "WCWBackstageAssault_Recompiled"
  MAX_PLAYERS 2

@@ -26,6 +26,11 @@ jobs:
           $required = @('CMakeLists.txt','build-windows.ps1','game.toml','generated/SLUS_012.74_dispatch.c','generated/overlays_static.c','runtime_patches/PATCHED_FILES.txt','compat/zlib_compat.c','Launch.cmd')
           foreach ($f in $required) { if (!(Test-Path $f)) { throw "Missing required source: $f" } }
           if (!(Get-ChildItem generated/SLUS_012.74_full_*.c)) { throw 'Missing generated C shards' }
+      - name: Verify experimental heap patch guards
+        shell: pwsh
+        run: |
+          python tools/test_expanded_heap_patch.py
+          if ($LASTEXITCODE -ne 0) { throw 'Expanded heap patch guard test failed' }
       - name: Fetch pinned framework
         shell: pwsh
         run: |
@@ -152,7 +157,10 @@ jobs:
           '@ | python -
           if ($LASTEXITCODE -ne 0) { throw 'Executable dependency validation failed' }
           Copy-Item game.toml,Launch.cmd,Launch_*.cmd dist
-          Copy-Item mods dist/mods -Recurse
+          $bundled = Join-Path $exe.Directory.FullName 'mods/bundled'
+          if (!(Test-Path $bundled)) { throw 'Staged mod catalog missing' }
+          New-Item -ItemType Directory dist/mods -Force | Out-Null
+          Copy-Item $bundled dist/mods/bundled -Recurse
           @'
           @echo off
           cd /d "%~dp0"
