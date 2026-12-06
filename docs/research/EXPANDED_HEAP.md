@@ -41,7 +41,7 @@ A bounded original-instruction guard covers the full argument setup and call. No
 
 ## Native RECOMP test
 
-The new default-off package `wcw.enhancement.expanded-heap` declares the pinned framework's `psx.enhancement.8mb-ram/8mb-ram` feature as a requirement. Its main_exe patch is installed before the game entry point; changed instructions execute through the framework's dirty-code path, so no hand edits to generated C are necessary. The resolver also requires the audited original EXE hash. Keep the original extracted executable at the `exe` path in `game.toml` (default `disc/SLUS_012.74`); disc-only installs that omit the loose executable cannot satisfy this experimental feature’s hash guard.
+The new default-off package `wcw.enhancement.expanded-heap` declares the pinned framework's `psx.enhancement.8mb-ram/8mb-ram` feature as a requirement. Its main_exe patch is installed before the game entry point; changed instructions execute through the framework's dirty-code path, so no hand edits to generated C are necessary. The resolver also requires the audited original EXE hash. If the original loose executable is absent at the configured `exe` path, the runtime now reads it from the selected disc image and checks the same SHA-256. A nonmatching hash or unreadable executable is still refused before boot.
 
 For a package-enabled build, quit the game. In `mods/state.toml` (beside the EXE), add this section to the existing **format_version = 2** state, or change the existing feature entry if already present. Do not overwrite other selections or duplicate entries. If no state file exists, create it with `format_version = 2` on its first line.
 
@@ -52,7 +52,7 @@ id = "expanded-heap"
 enabled = true
 ```
 
-A fresh start is required. Use original, unpatched disc files (do not also apply the DuckStation binary patch to the RECOMP disc). Set enabled = false or remove only the feature entry to return to the default. Do not load 2 MiB save states into 8 MiB mode, or vice versa; keep independent states and back up memory cards. An Advanced Options GUI toggle is not implemented in this prototype.
+A fresh start is required. If startup fails, run `Launch_Heap_Diagnostic.cmd` and inspect or send `wcw-heap-boot.log` (including the exit code). Try with the feature disabled too to distinguish a general startup failure from the experimental memory mode. Use original, unpatched disc files (do not also apply the DuckStation binary patch to the RECOMP disc). Set enabled = false or remove only the feature entry to return to the default. Do not load 2 MiB save states into 8 MiB mode, or vice versa; keep independent states and back up memory cards. An Advanced Options GUI toggle is not implemented in this prototype.
 
 ## DuckStation test
 
@@ -69,7 +69,8 @@ The tool checks the prior audited SHA-256 and the exact 36-byte instruction sequ
 - `python tools/test_expanded_heap_patch.py`: three tests passed, including the single-byte change, full context guard, rejection of unexpected executables, arithmetic and stack reserve. Passing retail snapshots as arguments confirmed their live header and call-site bytes (six passed).
 - Pinned PSXRecomp revision 8077e71098ce0347d7d41d267630bc856816cf77: compiled and ran `test_psx_ram_runtime_map.c` with real memory, DMA and savestate code; 2 and 8 MiB map tests passed, including state-size mismatch rejection.
 - Isolated framework manifest resolver exercised disabled/enabled/disabled, implicit activation of the 8 MiB package, patch address and byte, mismatched game ID and exact EXE hash rejection.
-- Windows build and complete in-game test still required. Full original executable/overlay binaries were not mounted during this audit; the instruction bytes were independently corroborated by RAM dumps and committed generated code.
+- The native startup fingerprint fallback was regression-tested with a synthetic ISO and no loose executable; the valid image resolved, and an altered EXE in a different image was refused. The uncompressed ISO runtime test suite passed (CHD decoding was stubbed in this local test).
+- Full in-game test still required. Full original executable/overlay binaries were not mounted during this audit; the instruction bytes were independently corroborated by RAM dumps and committed generated code.
 
 During play testing, verify the same pool pointer and new sentinel (expected 0x807FDFE0 at 0x801145AC). Verify real allocations above 0x80200000 and their contents, nonaliasing of the four banks, cold boot, menus, CAW, loading each overlay, entrances, match transitions and returning to the menu. Exercise repeated allocate/free, memory-card save/load, GPU DMA, audio/streaming, and save states. Check both 2 MiB and 8 MiB modes for regressions. If allocation metadata or pointers are wrong, switch off and diagnose rather than enlarge further.
 

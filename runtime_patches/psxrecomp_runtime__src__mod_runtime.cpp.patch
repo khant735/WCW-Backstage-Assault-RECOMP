@@ -1,0 +1,120 @@
+diff --git a/runtime/src/mod_runtime.cpp b/runtime/src/mod_runtime.cpp
+index 8efa62b1..af27a5cb 100644
+--- a/runtime/src/mod_runtime.cpp
++++ b/runtime/src/mod_runtime.cpp
+@@ -84,6 +84,8 @@ struct RuntimeMods {
+     std::string game_id;
+     std::string error;
+     std::string exe_sha256;
++    std::filesystem::path exe_path;
++    bool exe_sha_from_disc = false;
+     std::string disc_sha256;
+     std::filesystem::path disc_path;
+     std::filesystem::path effective_disc_path;
+@@ -1260,6 +1262,8 @@ bool mod_runtime_initialize(const std::filesystem::path& root,
+     s.game_id.clear();
+     s.error.clear();
+     s.exe_sha256.clear();
++    s.exe_path = exe_path;
++    s.exe_sha_from_disc = false;
+     s.disc_sha256.clear();
+     s.disc_path.clear();
+     s.effective_disc_path.clear();
+@@ -1589,15 +1593,50 @@ bool mod_runtime_prepare_resources(const std::filesystem::path& disc_path, std::
+ 
+ bool mod_runtime_verify_session_plan_fp(std::string* error);
+ 
++/* WCW expanded heap requires the audited stock executable fingerprint.
++ * The loose file isn't required by the base runtime; obtain the same bytes
++ * from the mounted disc if the configured loose path was absent. */
++static void wcw_resolve_heap_exe_sha(RuntimeMods& s,
++                                     const std::filesystem::path& disc_path) {
++    if (s.game_id != "SLUS-01274" || !s.exe_sha256.empty() ||
++        !s.manager.feature_enabled("wcw.enhancement.expanded-heap", "expanded-heap"))
++        return;
++    PS1::ISOReader iso;
++    PS1::ISOFileEntry entry{};
++    const std::string filename = s.exe_path.empty()
++        ? "SLUS_012.74" : s.exe_path.filename().string();
++    if (!iso.Open(disc_path.string()) || !iso.FindFile(filename, entry) ||
++        entry.is_directory || entry.size != 1069056u)
++        return;
++    std::vector<uint8_t> bytes(entry.size);
++    if (iso.ReadFile(filename, bytes.data(), bytes.size()) != bytes.size() ||
++        std::memcmp(bytes.data(), "PS-X EXE", 8) != 0)
++        return;
++    uint8_t digest[32];
++    psx_sha256_compute(bytes.data(), bytes.size(), digest);
++    std::ostringstream text;
++    for (uint8_t byte : digest)
++        text << std::hex << std::setw(2) << std::setfill('0') << (unsigned)byte;
++    s.exe_sha256 = text.str();
++    s.exe_sha_from_disc = true;
++    std::fprintf(stdout, "WCW: expanded heap EXE fingerprint read from disc: %s\n",
++                 s.exe_sha256.c_str());
++}
++
+ bool mod_runtime_commit(const std::filesystem::path& disc_path, std::string* error, bool save_selection) {
+     RuntimeMods& s = state();
+     if (!s.initialized) return true;
+     if (disc_path != s.disc_path) {
++        if (s.exe_sha_from_disc) {
++            s.exe_sha256.clear();
++            s.exe_sha_from_disc = false;
++        }
+         std::string hash_error, digest;
+         if (!sha256_file(disc_path, digest, &hash_error)) digest.clear();
+         s.disc_path = disc_path;
+         s.disc_sha256 = std::move(digest);
+     }
++    wcw_resolve_heap_exe_sha(s, disc_path);
+     if (!mod_runtime_prepare_resources(disc_path, error)) return false;
+     ModResolution plan =
+         s.manager.resolve(s.game_id, s.exe_sha256, s.disc_sha256);
+diff --git a/runtime/tests/test_mod_runtime.cpp b/runtime/tests/test_mod_runtime.cpp
+index 02b069b6..e8757043 100644
+--- a/runtime/tests/test_mod_runtime.cpp
++++ b/runtime/tests/test_mod_runtime.cpp
+@@ -1421,6 +1421,42 @@ int main() {
+         mod_runtime_activate_plugins();
+         check(hd_root == custom.generic_u8string(), "Unicode pack root survives the complete session cycle");
+     }
++    {
++        // Synthetic PS-X EXE of the WCW audited size, never copyrighted data.
++        const auto heap_root = root / "wcw-heap";
++        std::vector<uint8_t> exe(1069056, 0);
++        std::copy_n("PS-X EXE", 8, exe.begin());
++        const std::string expected_hash = sha256_hex(exe);
++        iso.assign((22 + (exe.size() + 2047) / 2048) * 2048, 0);
++        iso[16*2048] = 1;
++        std::copy_n("CD001", 5, iso.begin()+16*2048+1);
++        iso[16*2048+6] = 1;
++        record(16*2048+156,20,2048,true,std::string(1,'\0'));
++        record(20*2048,22,(uint32_t)exe.size(),false,"SLUS_012.74;1");
++        std::copy(exe.begin(),exe.end(),iso.begin()+22*2048);
++        const auto heap_iso = heap_root / "valid.iso";
++        write_bytes(heap_iso,iso);
++        write_text(heap_root / "bundled/wcw.enhancement.expanded-heap/1.0.0/manifest.toml",
++            "format_version = 7\nid = \"wcw.enhancement.expanded-heap\"\n"
++            "version = \"1.0.0\"\nname = \"WCW synthetic heap test\"\n"
++            "[[target]]\ngame_id = \"SLUS-01274\"\nexe_sha256 = \"" + expected_hash + "\"\n"
++            "[[feature]]\nid = \"expanded-heap\"\nname = \"Expanded heap\"\ndefault_enabled = false\n"
++            "[[patch]]\nfeature = \"expanded-heap\"\ntarget = \"main_exe\"\naddress = 0x800185BC\n"
++            "expected = \"1f 80 05 3c\"\nreplace = \"7f 80 05 3c\"\n");
++        write_text(heap_root / "state.toml",
++            "format_version = 2\n[[feature]]\n"
++            "package_id = \"wcw.enhancement.expanded-heap\"\nid = \"expanded-heap\"\nenabled = true\n");
++        check(PSXRecompV4::mod_runtime_initialize(heap_root, "SLUS-01274",
++                                              0x80013688, heap_root / "SLUS_012.74", &error),
++              "WCW missing loose EXE initializes");
++        check(PSXRecompV4::mod_runtime_commit(heap_iso, &error),
++              "WCW missing loose EXE uses actual disc EXE fingerprint");
++        iso[22*2048 + 8] ^= 1;
++        const auto bad_iso = heap_root / "bad.iso";
++        write_bytes(bad_iso,iso);
++        check(!PSXRecompV4::mod_runtime_commit(bad_iso, &error),
++              "WCW changed disc EXE fingerprint rejected");
++    }
+     fs::remove_all(root, ec);
+     if (failures) return 1;
+     std::cout << "mod runtime tests passed\n";
