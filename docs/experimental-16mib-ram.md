@@ -6,7 +6,7 @@ The 16 MiB version is a separate opt-in selection of the Expanded Game Heap pack
 |---|---:|---:|
 | Retail | 2 MiB | 1 MiB |
 | Expanded heap 1.0.1 | 8 MiB | 1 MiB |
-| Experimental expanded heap 1.1.0 | 16 MiB | 1 MiB |
+| Experimental expanded heap 1.1.0 | 16 MiB | 2 MiB physical, 1 MiB guest-visible until enabled |
 
 After building this branch, select version 1.1.0 and enable expanded-heap. To set it manually, edit the existing entries in mods/state.toml without overwriting unrelated selections:
 
@@ -25,10 +25,14 @@ Cold boot; do not load a save state from another RAM geometry. The original disc
 
 ## Verification
 
-The pinned framework's native test_psx_ram_runtime_map compiled and passed with the new geometry. Tests exercise real CPU reads/writes, eight distinct banks, high-bank OTC DMA, restored 2/8 MiB mapping, 16 MiB save-state restoration and cross-geometry rejection. The actual WCW executable has not been booted with 16 MiB. Windows build, allocator sentinel/pointer checks, cold boot, gameplay, CAW, overlay changes, and duplicate costume matches are still required.
+The pinned framework's native test_psx_ram_runtime_map compiled and passed with the new geometry. Tests exercise real CPU reads/writes, eight distinct banks, high-bank OTC DMA, restored 2/8 MiB mapping, 16 MiB save-state restoration and cross-geometry rejection. The actual WCW executable has not been booted with 16 MiB. The 16 MiB-only Windows build #291 compiled successfully; allocator sentinel/pointer checks, cold boot, gameplay, CAW, overlay changes, and duplicate costume matches are still required.
 
-## 2 MiB VRAM is not implemented here
+## Experimental 2 MiB VRAM runtime
 
-Expanding the GPU memory from 1024x512 to 1024x1024 16-bit words needs GP0 upload/copy/download coordinate handling, texture-page high-Y selection, rasterizer/GL/Vulkan sampling, snapshots and cache invalidation. A reset or backend switch must not drop the upper bank. Existing 256x256 wrestler textures must not be upscaled. Additional texture storage is to be dedicated to wrestlers/referees; other game assets remain in their current locations. Matching wrestler/costume instances should reference an existing resident texture when its actual content and palette match, but identical selection is not proof of current runtime deduplication. Measure this with upload/VRAM traces before changing allocator behavior.
+The native build now allocates a 1024 x 1024 grid of 16-bit words. `-DPSX_ENABLE_2MB_VRAM=OFF` restores the 1 MiB build. The expanded build starts with legacy guest transfer coordinates; GP1(09h) value `0x09000001` enables upper-bank coordinates and texture page bit 11. `0x09000000` disables this mode. No retail GPU command or OpenBIOS changes are required at startup. Do not interchange GPU save states across physical geometries.
 
-No extra wrestler-slot support is implied by increased RAM alone.
+The GPU patch covers GP0 upload/download/fill/copy, texture-page decoding, software rasterizer, OpenGL and Vulkan source/shaders, dirty tracking and GPU snapshots. The native test `python runtime/tests/test_wcw_2mb_vram.py` passes in both physical geometries, including upper-bank upload, readback, copy, sampling via the real software renderer, wrapping and snapshot restoration. The production GP0 history regression test also passed locally. Vulkan execution and the actual game still require verification; the forensic display-ring auxiliary dump still captures only the original bank.
+
+The game's allocator has **not** yet been changed to use upper-bank texture pages. Other game assets and the original wrestler texture sizes remain unchanged. The upper bank is reserved for additional wrestler/referee textures; eight non-overlapping 256 x 256 word regions fit, before accounting for palette constraints. Identical wrestler/costume instances should reference an existing resident texture when its actual content and palette match. Measure actual upload/VRAM traces before changing allocator behavior; identical selection does not prove current deduplication.
+
+No additional active wrestler slots are implemented by this memory experiment.
