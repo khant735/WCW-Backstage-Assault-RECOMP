@@ -6,9 +6,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-static unsigned char ram[0x800000];
+static unsigned char ram[0x1000000];
 static uint32_t read_word(uint32_t a) {
-    assert(a >= 0x80000000u && a <= 0x807ffffcu);
+    assert(a >= 0x80000000u && a <= 0x80fffffcu);
     a -= 0x80000000u;
     return (uint32_t)ram[a] | ((uint32_t)ram[a+1]<<8) |
         ((uint32_t)ram[a+2]<<16) | ((uint32_t)ram[a+3]<<24);
@@ -33,6 +33,15 @@ int main(int argc,char **argv) {
     assert(s.used_bytes+s.free_bytes+s.overhead_bytes==s.arena_bytes);
     assert(!wcw_heap_scan(read_word,0x200000,&s));
     put(high+8,high);assert(!wcw_heap_scan(read_word,0x800000,&s));
+    const uint32_t end16=0x80ffdfe0, high16=0x80800000;
+    put(base+28,end16);
+    block(first,0x40004246,high16-first-16,high16,base);
+    block(high16,0x424d,8192,end16,first);
+    block(end16,0x8010424d,0,0,high16);
+    assert(wcw_heap_scan(read_word,0x1000000,&s));
+    assert(s.above_2m_blocks==1 && s.used_bytes==8192 && s.highest_used_header==high16);
+    assert(s.used_bytes+s.free_bytes+s.overhead_bytes==s.arena_bytes);
+    assert(!wcw_heap_scan(read_word,0x800000,&s));
     const uint32_t retail_end=0x801fdfe0;
     put(base+28,retail_end);
     block(first,0x40004246,retail_end-first-16,retail_end,base);

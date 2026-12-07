@@ -15,7 +15,7 @@ typedef uint32_t (*WcwHeapRead)(uint32_t address);
 static inline int wcw_heap_scan(WcwHeapRead read, uint32_t ram, WcwHeapStats *out)
 {
     const uint32_t base = 0x80114590u;
-    if (ram != 0x200000u && ram != 0x800000u) return 0;
+    if (ram != 0x200000u && ram != 0x800000u && ram != 0x1000000u) return 0;
     const uint32_t end = 0x80000000u + ram - 0x2020u;
     WcwHeapStats s = {0};
     if (read(0x800B0220u) != base + 16 ||

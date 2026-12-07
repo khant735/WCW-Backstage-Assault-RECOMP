@@ -19,9 +19,9 @@ using U = unsigned long long;
 namespace fs = std::filesystem;
 constexpr const char* fields[] = {"openbios","ram_bytes","frame","arena_bytes","used_bytes",
     "free_bytes","overhead_bytes","used_blocks","free_blocks","largest_free",
-    "above_2m_blocks","highest_used_header"};
+    "above_2m_blocks","highest_used_header","vram_bytes"};
 struct Sample {
-    std::array<U,12> v{};
+    std::array<U,13> v{};
     std::wstring error;
     Clock::time_point time = Clock::now();
 };
@@ -56,7 +56,8 @@ Sample query() {
             if(response.find("\"ok\":true")!=std::string::npos) {
                 bool valid=true;
                 for(size_t i=0;i<a.v.size();i++) valid=number(response,fields[i],a.v[i])&&valid;
-                if(!valid || a.v[0]!=1 || (a.v[1]!=2097152 && a.v[1]!=8388608) ||
+                if(!valid || a.v[0]!=1 || (a.v[1]!=2097152 && a.v[1]!=8388608 && a.v[1]!=16777216) ||
+                    (a.v[12]!=1048576 && a.v[12]!=2097152) ||
                     a.v[3]!=a.v[4]+a.v[5]+a.v[6]) a.error=L"Invalid benchmark reply.";
             } else if(response.find("OpenBIOS required")!=std::string::npos)
                 a.error=L"Rejected: active BIOS is not OpenBIOS.";
@@ -94,7 +95,7 @@ void consume(const Sample& a) {
     if(!a.error.empty()) {
         havePrevious=false;
         SetWindowTextW(status,a.error.c_str());
-        if(csv.is_open() && a.time>=origin) { csv<<std::chrono::duration<double>(a.time-origin).count()<<",gap"; for(int i=0;i<13;++i)csv<<',';csv<<'\n';csv.flush(); }
+        if(csv.is_open() && a.time>=origin) { csv<<std::chrono::duration<double>(a.time-origin).count()<<",gap"; for(int i=0;i<14;++i)csv<<',';csv<<'\n';csv.flush(); }
         return;
     }
     double hz=-1;
@@ -111,6 +112,7 @@ void consume(const Sample& a) {
     previous=a;havePrevious=true;
     std::wostringstream t;
     t<<L"OpenBIOS  |  Live main RAM: "<<a.v[1]/1048576<<L" MiB\r\n"
+      <<L"Physical GPU VRAM: "<<a.v[12]/1048576<<L" MiB (capacity, not use)\r\n"
       <<L"Primary game heap: "<<a.v[3]/1024<<L" KiB\r\n"
       <<L"Allocated payload: "<<a.v[4]/1024<<L" KiB   |   Free: "<<a.v[5]/1024<<L" KiB\r\n"
       <<L"Metadata / padding: "<<a.v[6]/1024<<L" KiB\r\n"

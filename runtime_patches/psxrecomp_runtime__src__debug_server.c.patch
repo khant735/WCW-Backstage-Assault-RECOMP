@@ -2,16 +2,17 @@ diff --git a/runtime/src/debug_server.c b/runtime/src/debug_server.c
 index 9d4b592f..f8babe48 100644
 --- a/runtime/src/debug_server.c
 +++ b/runtime/src/debug_server.c
-@@ -53,6 +53,8 @@
+@@ -53,6 +53,9 @@
  #include "timers.h"
  #include "dirty_ram_interp.h"
  #include "psx_memory.h"
 +#include "psx_bios_image.h"
 +#include "wcw_heap_stats.h"
++#include "gpu_vram_geometry.h"
  #include "card_read_summary.h"
  #include "card_data_writes.h"
  #include "crash_trace.h"
-@@ -5246,6 +5248,31 @@ static void handle_disasm(int id, const char *json)
+@@ -5246,6 +5249,31 @@ static void handle_disasm(int id, const char *json)
  }
  #endif /* !PSX_NO_DEBUG_TOOLS */
  
@@ -33,17 +34,17 @@ index 9d4b592f..f8babe48 100644
 +        "\"frame\":%llu,\"arena_bytes\":%u,\"used_bytes\":%u,"
 +        "\"free_bytes\":%u,\"overhead_bytes\":%u,\"used_blocks\":%u,"
 +        "\"free_blocks\":%u,\"largest_free\":%u,\"above_2m_blocks\":%u,"
-+        "\"highest_used_header\":%u}",
++        "\"highest_used_header\":%u,\"vram_bytes\":%u}",
 +        id, ram, (unsigned long long)s_frame_count, s.arena_bytes,
 +        s.used_bytes, s.free_bytes, s.overhead_bytes, s.used_blocks,
-+        s.free_blocks, s.largest_free, s.above_2m_blocks, s.highest_used_header);
++        s.free_blocks, s.largest_free, s.above_2m_blocks, s.highest_used_header, PSX_VRAM_BYTES);
 +    debug_server_send_line(out);
 +}
 +
  static void handle_read_ram(int id, const char *json)
  {
      char addr_str[32];
-@@ -15208,6 +15235,7 @@ static const CmdEntry s_commands[] = {
+@@ -15208,6 +15236,7 @@ static const CmdEntry s_commands[] = {
      { "record_frame_dump", handle_record_frame_dump },
      { "record_reads_dump", handle_record_reads_dump },
      { "get_registers",     handle_get_registers },
