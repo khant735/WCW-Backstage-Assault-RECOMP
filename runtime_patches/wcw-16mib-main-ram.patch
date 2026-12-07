@@ -1,0 +1,487 @@
+diff --git a/runtime/include/mod_plugins.h b/runtime/include/mod_plugins.h
+index 27a67378..069f0424 100644
+--- a/runtime/include/mod_plugins.h
++++ b/runtime/include/mod_plugins.h
+@@ -204,6 +204,7 @@ uint32_t psx_mod_alloc_gpu_dma_memory(uint32_t size, uint32_t alignment);
+  * this before memory_init().
+  */
+ int psx_mod_set_main_ram_8mb(int enabled);
++int psx_mod_set_main_ram_16mb(int enabled);
+ 
+ /* World-culling envelope in native game pixels, including safety guards. */
+ int32_t psx_mod_widescreen_x_margin(void);
+diff --git a/runtime/include/psx_cyc.h b/runtime/include/psx_cyc.h
+index d5fb196e..19d407cd 100644
+--- a/runtime/include/psx_cyc.h
++++ b/runtime/include/psx_cyc.h
+@@ -236,7 +236,7 @@ static inline uint32_t psx_cyc_load_word(CPUState* cpu, uint32_t addr,
+                                           uint32_t rt, uint32_t reg_mask) {
+ #ifdef PSX_ENABLE_BLOCK_CYCLES
+     uint32_t phys = addr & 0x1FFFFFFFu;
+-    if (g_ls_mode == 0 && !g_ds_recording && phys < 0x00800000u) {
++    if (g_ls_mode == 0 && !g_ds_recording && phys < psx_ram_window_bytes()) {
+         if (g_psx_load_delay < 0) (void)psx_load_delay_enabled();
+         if (g_psx_load_delay) {
+             psx_cyc_base(cpu);
+@@ -266,7 +266,7 @@ static inline uint16_t psx_cyc_load_half(CPUState* cpu, uint32_t addr,
+                                           uint32_t rt, uint32_t reg_mask) {
+ #ifdef PSX_ENABLE_BLOCK_CYCLES
+     uint32_t phys = addr & 0x1FFFFFFFu;
+-    if (g_ls_mode == 0 && !g_ds_recording && phys < 0x00800000u) {
++    if (g_ls_mode == 0 && !g_ds_recording && phys < psx_ram_window_bytes()) {
+         if (g_psx_load_delay < 0) (void)psx_load_delay_enabled();
+         if (g_psx_load_delay) {
+             psx_cyc_base(cpu);
+diff --git a/runtime/include/psx_memory.h b/runtime/include/psx_memory.h
+index a370934b..99e4c358 100644
+--- a/runtime/include/psx_memory.h
++++ b/runtime/include/psx_memory.h
+@@ -38,7 +38,8 @@ extern "C" {
+ #define PSX_MAIN_RAM_RETAIL_BYTES   0x00200000u
+ #define PSX_MAIN_RAM_EXPANDED_BYTES 0x00800000u
+ #define PSX_MAIN_RAM_WINDOW_BYTES   0x00800000u
+-#define PSX_MAIN_RAM_BACKING_BYTES  PSX_MAIN_RAM_EXPANDED_BYTES
++#define PSX_MAIN_RAM_ARCADE_BYTES   0x01000000u
++#define PSX_MAIN_RAM_BACKING_BYTES  PSX_MAIN_RAM_ARCADE_BYTES
+ 
+ /* Live geometry (psx_ram_geometry.c). Retail until a trusted activation plugin
+  * requests expanded RAM (psx_mod_set_main_ram_8mb) and memory_init() applies
+@@ -51,15 +52,20 @@ int      psx_ram_8mb_active(void);
+ void     psx_ram_reset_size_request(void);
+ /* memory_init(): latch the requested geometry for this boot. */
+ void     psx_ram_apply_size_request(void);
++/* Reserve the conflicting upper DMA aperture for this activation plan. */
++int      psx_ram_reserve_dma_aperture(void);
+ 
+ static inline uint32_t psx_ram_live_bytes(void) { return g_psx_ram_size; }
++static inline uint32_t psx_ram_window_bytes(void) {
++    return g_psx_ram_size > PSX_MAIN_RAM_WINDOW_BYTES ? g_psx_ram_size : PSX_MAIN_RAM_WINDOW_BYTES;
++}
+ 
+ /* BYTE offset of a physical address. Inside the decode window it folds through
+  * the live mask; addresses at/above the window are returned unchanged (not
+  * RAM), so callers may pass any physical address. */
+ static inline uint32_t psx_ram_map_read(uint32_t phys) {
+     phys &= 0x1FFFFFFFu;
+-    return phys < PSX_MAIN_RAM_WINDOW_BYTES ? (phys & g_psx_ram_mask) : phys;
++    return phys < psx_ram_window_bytes() ? (phys & g_psx_ram_mask) : phys;
+ }
+ 
+ static inline uint32_t psx_ram_map_write(uint32_t phys) {
+@@ -69,7 +75,7 @@ static inline uint32_t psx_ram_map_write(uint32_t phys) {
+ /* Strip KUSEG/KSEG0/KSEG1 and fold within the 8 MiB DRAM decode window through
+  * the live mask. Bits above the window are ignored (DMAC-style 24-bit keys). */
+ static inline uint32_t psx_ram_canonical_offset(uint32_t address) {
+-    return address & (PSX_MAIN_RAM_WINDOW_BYTES - 1u) & g_psx_ram_mask;
++    return address & g_psx_ram_mask;
+ }
+ 
+ /* Resolve [address, address+width) to a live RAM offset. Fails for anything
+@@ -79,7 +85,7 @@ static inline int psx_ram_resolve(uint32_t address, uint32_t width,
+                                   uint32_t *offset) {
+     const uint32_t phys = address & 0x1FFFFFFFu;
+     uint32_t off;
+-    if (phys >= PSX_MAIN_RAM_WINDOW_BYTES || width == 0u) return 0;
++    if (phys >= psx_ram_window_bytes() || width == 0u) return 0;
+     off = phys & g_psx_ram_mask;
+     if (width > g_psx_ram_size - off) return 0;
+     if (offset) *offset = off;
+diff --git a/runtime/src/boot_state.c b/runtime/src/boot_state.c
+index c48e929e..a52a04de 100644
+--- a/runtime/src/boot_state.c
++++ b/runtime/src/boot_state.c
+@@ -92,7 +92,8 @@ extern int      mdec_snapshot_validate(const uint8_t* p, uint32_t len);
+  * is read, with a reason that names the size. */
+ #define BOOT_STATE_RAM_8MB_COOKIE 0x384D4252u  /* "RBM8" */
+ static uint32_t boot_state_ram_cookie(void) {
+-    return psx_ram_8mb_active() ? BOOT_STATE_RAM_8MB_COOKIE : 0u;
++    return memory_get_ram_bytes() == PSX_MAIN_RAM_ARCADE_BYTES ? 0x364D4252u :
++           psx_ram_8mb_active() ? BOOT_STATE_RAM_8MB_COOKIE : 0u;
+ }
+ static uint32_t boot_state_layout_cookie(void) {
+     return psx_mod_memory_layout_cookie() ^ boot_state_ram_cookie();
+diff --git a/runtime/src/crash_trace.c b/runtime/src/crash_trace.c
+index 16c4874f..128caf4a 100644
+--- a/runtime/src/crash_trace.c
++++ b/runtime/src/crash_trace.c
+@@ -167,7 +167,7 @@ static int crash_peek_guest(uint32_t vaddr, uint8_t *dst, int len) {
+         memcpy(dst, sp + off, (size_t)len);
+         return len;
+     }
+-    if (phys < 0x00800000u && g_psx_ram) {
++    if (phys < psx_ram_window_bytes() && g_psx_ram) {
+         uint32_t folded = psx_ram_canonical_offset(phys);
+         if (folded + (uint32_t)len > psx_ram_live_bytes())
+             len = (int)(psx_ram_live_bytes() - folded);
+diff --git a/runtime/src/data_shards.c b/runtime/src/data_shards.c
+index ccd7c668..e4e9d9ea 100644
+--- a/runtime/src/data_shards.c
++++ b/runtime/src/data_shards.c
+@@ -142,7 +142,7 @@ void ds_init(const char* cache_dir, const char* game_id) {
+ /* virtual addr -> unified index, or -1 (untracked: ROM/open bus), or -2 (MMIO) */
+ static int64_t ds_index_of(uint32_t addr) {
+     uint32_t phys = addr & 0x1FFFFFFFu;
+-    if (phys < PSX_MAIN_RAM_WINDOW_BYTES) return (int64_t)psx_ram_canonical_offset(phys);
++    if (phys < psx_ram_window_bytes()) return (int64_t)psx_ram_canonical_offset(phys);
+     if (phys >= 0x1F800000u && phys < 0x1F800000u + DS_SP_BYTES)
+         return (int64_t)(DS_RAM_BYTES + (phys - 0x1F800000u));
+     if (phys >= 0x1F801000u && phys < 0x1F803000u) return -2;   /* MMIO */
+diff --git a/runtime/src/freeze_heartbeat.c b/runtime/src/freeze_heartbeat.c
+index 8b4d73c6..cce80123 100644
+--- a/runtime/src/freeze_heartbeat.c
++++ b/runtime/src/freeze_heartbeat.c
+@@ -385,7 +385,7 @@ static int hb_append_ram_peek(char *out, int n, size_t cap, uint32_t vaddr, int
+             if (off + (uint32_t)ncopy > 0x400u)
+                 ncopy = (int)(0x400u - off);
+         }
+-    } else if (phys < 0x00800000u && g_psx_ram) {
++    } else if (phys < psx_ram_window_bytes() && g_psx_ram) {
+         uint32_t folded = psx_ram_canonical_offset(phys);
+         src = g_psx_ram + folded;
+         if (folded + (uint32_t)ncopy > psx_ram_live_bytes())
+@@ -414,7 +414,7 @@ static uint32_t hb_jal_target_from_ra(uint32_t ra) {
+     if (phys >= 0x1F800000u && phys + 4u <= 0x1F800400u) {
+         uint8_t *sp = memory_get_scratchpad_ptr();
+         if (sp) src = sp + (phys - 0x1F800000u);
+-    } else if (phys < 0x00800000u && g_psx_ram) {
++    } else if (phys < psx_ram_window_bytes() && g_psx_ram) {
+         src = g_psx_ram + psx_ram_canonical_offset(phys);
+     }
+     if (!src) return 0;
+diff --git a/runtime/src/gpu.c b/runtime/src/gpu.c
+index f351bfb2..0cc1b919 100644
+--- a/runtime/src/gpu.c
++++ b/runtime/src/gpu.c
+@@ -6400,7 +6400,7 @@ static void gp0_capture_builder_chain(uint32_t out[6]) {
+     const uint32_t RMASK = g_psx_ram_mask;          /* live RAM, mirror-folded */
+     uint32_t rawsp = debug_guest_sp();
+     g_gp0_last_copy_sp = rawsp;
+-    if ((rawsp & 0x1FFFFFFFu) >= 0x00800000u) return; /* not in RAM/mirror */
++    if ((rawsp & 0x1FFFFFFFu) >= psx_ram_window_bytes()) return; /* not in RAM/mirror */
+     uint32_t sp = psx_ram_canonical_offset(rawsp) & ~3u; /* fold, word-align */
+     /* Two-pass: prefer words that are genuine return addresses (call at ret-8),
+      * but if guest code validation yields none, fall back to any code-range
+diff --git a/runtime/src/memory.c b/runtime/src/memory.c
+index 9a8307fc..b30174ef 100644
+--- a/runtime/src/memory.c
++++ b/runtime/src/memory.c
+@@ -128,6 +128,7 @@ uint32_t psx_mod_gpu_dma_memory_alloc(uint32_t size, uint32_t alignment) {
+     if (start > PSX_MOD_GPU_DMA_APERTURE_SIZE ||
+         size > PSX_MOD_GPU_DMA_APERTURE_SIZE - start)
+         return 0u;
++    if (!psx_ram_reserve_dma_aperture()) return 0u;
+     memset(mod_gpu_dma_memory + start, 0, size);
+     mod_gpu_dma_memory_used = start + size;
+     return PSX_MOD_GPU_DMA_GUEST_BASE + start;
+@@ -1161,7 +1162,7 @@ static inline int scph1001_relocated_store(uint32_t pc, uint32_t rom) {
+     if (psx_bios_image.image_crc32 != s_scph1001_crc) return 0;
+     const uint32_t phys = pc & 0x1FFFFFFFu;
+     const uint32_t off = rom & (BIOS_ROM_SIZE - 1u);
+-    if (phys + 4u > RAM_SIZE) return 0;
++    if (phys + 4u > psx_ram_live_bytes()) return 0;
+     const uint32_t rom_word = (uint32_t)bios_rom[off]
+                             | ((uint32_t)bios_rom[off + 1] << 8)
+                             | ((uint32_t)bios_rom[off + 2] << 16)
+@@ -1679,7 +1680,7 @@ static uint32_t psx_read_word_raw(uint32_t addr) {
+ 
+     uint32_t phys = psx_phys_addr(addr);
+ 
+-    if (phys < RAM_SIZE) {
++    if (phys < psx_ram_live_bytes()) {
+         /* Host LE load — same bytes as the shift-or form; VLC/decode hot paths
+          * issue millions of aligned main-RAM LWs per second. */
+         uint32_t v;
+@@ -1872,8 +1873,7 @@ static int render_pass_mod_store(uint32_t addr, uint32_t val, uint32_t width) {
+     uint32_t page_base = 0;
+     if (addr >= 0xC0000000u) return 0;
+     phys = addr & 0x1FFFFFFFu;
+-    if (phys < psx_ram_live_bytes()) return 0;
+-    if (phys < 0x00800000u && psx_ram_live_bytes() < 0x00800000u) return 0;   /* mirrors */
++    if (phys < psx_ram_window_bytes()) return 0;
+     if (mod_gpu_dma_memory_offset(phys, width, &off)) {
+         base = mod_gpu_dma_memory;
+         page_base = MOD_MEMORY_SIZE / RP_MOD_PAGE;
+@@ -1988,7 +1988,7 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
+             return;
+     }
+ 
+-    if (phys < RAM_SIZE) {
++    if (phys < psx_ram_live_bytes()) {
+         /* Tomba 2 load-game card check: the BIOS card-manager cleanup helper
+          * at kernel RAM 0x1C5C scans MARK events and re-arms any READY event
+          * matching F0000011/{4,8000,100,200,2000}. In the recomp timing path it
+@@ -2012,7 +2012,7 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
+                 fntrace_is_game_started() &&
+                 scph1001_relocated_store(0x00001CE4u, 0xBFC117E4u) &&  /* kernel */
+                 val == 0x2000u &&
+-                phys >= 4u && (phys + 8u) < RAM_SIZE &&
++                phys >= 4u && (phys + 8u) < psx_ram_live_bytes() &&
+                 read_ram_word(phys) == 0x4000u &&
+                 read_ram_word(phys - 4u) == 0xF0000011u &&
+                 read_ram_word(phys + 8u) == 0x2000u) {
+@@ -2102,7 +2102,7 @@ static uint16_t psx_read_half_raw(uint32_t addr) {
+     if (addr >= 0xC0000000u) { g_kseg2_ignored_reads++; return 0; }
+     uint32_t phys = psx_phys_addr(addr);
+ 
+-    if (phys < RAM_SIZE) {
++    if (phys < psx_ram_live_bytes()) {
+         return (uint16_t)ram[phys] | ((uint16_t)ram[phys + 1] << 8);
+     }
+     {
+@@ -2157,7 +2157,7 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
+     if (addr >= 0xC0000000u) { g_kseg2_ignored_writes++; return; }
+     uint32_t phys = psx_phys_addr_store(addr);
+ 
+-    if (phys < RAM_SIZE) {
++    if (phys < psx_ram_live_bytes()) {
+ #ifndef PSX_NO_DEBUG_TOOLS
+         debug_server_trace_write_check(phys, (uint32_t)read_ram_half(phys), (uint32_t)val, 2);
+ #endif
+@@ -2226,7 +2226,7 @@ static uint8_t psx_read_byte_raw(uint32_t addr) {
+     if (addr >= 0xC0000000u) { g_kseg2_ignored_reads++; return 0; }
+     uint32_t phys = psx_phys_addr(addr);
+ 
+-    if (phys < RAM_SIZE) {
++    if (phys < psx_ram_live_bytes()) {
+         return ram[phys];
+     }
+     {
+@@ -2303,7 +2303,7 @@ static inline void psx_load_charge_cycles(uint32_t cycles) {
+  * Reads only; writes are posted (~free) in MemRW. phys is the masked physical address. */
+ static inline uint32_t psx_mmio_read_wait(uint32_t phys, uint32_t size) {
+     /* Main RAM, mirrored across phys 0..0x7FFFFF (libretro.cpp:874 `A < 0x00800000`). */
+-    if (phys < 0x00800000u) return 3u;
++    if (phys < psx_ram_window_bytes()) return 3u;
+     /* BIOS ROM (905) and Expansion 1 / PIO (1134): no extra device wait. */
+     if (phys >= 0x1FC00000u && phys <= 0x1FC7FFFFu) return 0u;
+     if (phys >= 0x1F000000u && phys <= 0x1F7FFFFFu) return 0u;
+@@ -2363,7 +2363,7 @@ static inline void psx_cyc_readmem(CPUState* cpu, uint32_t phys, uint32_t size,
+      * tight loop), this is pure added cost. If setting this makes the MMX6 save
+      * load, the card regression is confirmed as poll-vs-op timing. TEMPORARY —
+      * the faithful fix models the uncached data-read cost properly. */
+-    if (phys < 0x00800000u) {
++    if (phys < psx_ram_window_bytes()) {
+         static int s_pp = -1;
+         if (s_pp < 0) { const char* e = getenv("PSX_POLL_PROOF"); s_pp = (e && e[0]) ? atoi(e) : 0; }
+         if (s_pp > 0) psx_load_charge_cycles((uint32_t)s_pp);
+@@ -2418,7 +2418,7 @@ static inline int psx_cyc_main_ram_fast_addr(uint32_t addr, uint32_t width,
+         g_dma_exec_depth > 0 || addr >= 0xC0000000u)
+         return 0;
+     uint32_t phys = addr & 0x1FFFFFFFu;
+-    if (phys >= 0x00800000u) return 0;
++    if (phys >= psx_ram_window_bytes()) return 0;
+     {
+         /* One live-mask load (psx_memory.h); size = mask + 1. */
+         const uint32_t mask = g_psx_ram_mask;
+@@ -2520,7 +2520,7 @@ static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
+     if (addr >= 0xC0000000u) { g_kseg2_ignored_writes++; return; }
+     uint32_t phys = psx_phys_addr_store(addr);
+ 
+-    if (phys < RAM_SIZE) {
++    if (phys < psx_ram_live_bytes()) {
+ #ifndef PSX_NO_DEBUG_TOOLS
+         debug_server_trace_write_check(phys, (uint32_t)ram[phys], (uint32_t)val, 1);
+ #endif
+diff --git a/runtime/src/mod_builtin_ram.c b/runtime/src/mod_builtin_ram.c
+index 2e51c8d9..74bb9103 100644
+--- a/runtime/src/mod_builtin_ram.c
++++ b/runtime/src/mod_builtin_ram.c
+@@ -5,12 +5,23 @@
+  * Some enhancement patches use the upper part of that window as real RAM.
+  */
+ #include "mod_plugins.h"
++#include <stdio.h>
++#include <stdlib.h>
+ 
+ static void builtin_8mb_ram_activate(void) {
+     (void)psx_mod_set_main_ram_8mb(1);
+ }
+ 
++static void builtin_16mb_ram_activate(void) {
++    if (!psx_mod_set_main_ram_16mb(1)) {
++        fprintf(stderr, "16 MiB main RAM conflicts with the GPU DMA aperture\n");
++        abort();
++    }
++}
++
+ PSX_MOD_CONSTRUCTOR(psx_register_builtin_ram_plugins) {
+     (void)psx_mod_register_activation_plugin(
+         "psx.8mb-ram", builtin_8mb_ram_activate);
++    (void)psx_mod_register_activation_plugin(
++        "psx.16mb-ram", builtin_16mb_ram_activate);
+ }
+diff --git a/runtime/src/overlay_loader.c b/runtime/src/overlay_loader.c
+index b69b0e5b..55f7cd26 100644
+--- a/runtime/src/overlay_loader.c
++++ b/runtime/src/overlay_loader.c
+@@ -186,7 +186,7 @@ static uint32_t s_exact_entry_bitmap[DIRTY_RAM_EXEC_BITMAP_WORDS];
+ 
+ static void exact_entry_set(uint32_t phys) {
+     phys &= 0x1FFFFFFFu;
+-    if (phys < PSX_MAIN_RAM_BACKING_BYTES && (phys & 3u) == 0u) {
++    if (phys < psx_ram_window_bytes() && (phys & 3u) == 0u) {
+         uint32_t word = phys >> 2;
+         s_exact_entry_bitmap[word >> 5] |= 1u << (word & 31u);
+     }
+@@ -194,7 +194,7 @@ static void exact_entry_set(uint32_t phys) {
+ 
+ static int exact_entry_has(uint32_t phys) {
+     phys &= 0x1FFFFFFFu;
+-    if (phys >= PSX_MAIN_RAM_BACKING_BYTES || (phys & 3u) != 0u) return 0;
++    if (phys >= psx_ram_window_bytes() || (phys & 3u) != 0u) return 0;
+     uint32_t word = phys >> 2;
+     return (s_exact_entry_bitmap[word >> 5] >> (word & 31u)) & 1u;
+ }
+@@ -814,8 +814,8 @@ typedef struct {
+ /* Manifests are parsed at loader init, before memory_init() latches the live
+  * geometry, so structural validity is the whole KSEG0 decode window. Whether
+  * the bytes there are live code is decided per dispatch by the range CRC. */
+-#define OVERLAY_RAM_SIZE PSX_MAIN_RAM_WINDOW_BYTES
+-#define OVERLAY_KSEG0_WINDOW_MASK (~(PSX_MAIN_RAM_WINDOW_BYTES - 1u))
++#define OVERLAY_RAM_SIZE (psx_ram_window_bytes())
++#define OVERLAY_KSEG0_WINDOW_MASK (~(psx_ram_window_bytes() - 1u))
+ #define MANIFEST_LINE_MAX 128u
+ #define MANIFEST_PHYSICAL_LINE_MAX 159u
+ #define MANIFEST_PROVENANCE_PREFIX "# psxrecomp overlay provenance "
+diff --git a/runtime/src/pgxp.cpp b/runtime/src/pgxp.cpp
+index 784d9e55..d33299b8 100644
+--- a/runtime/src/pgxp.cpp
++++ b/runtime/src/pgxp.cpp
+@@ -317,7 +317,7 @@ extern "C" uint64_t pgxp_store_ring(const PGXPStoreRecord **ring, uint32_t *cap)
+ /* Guest address -> shadow slot, or NULL for BIOS/MMIO/KSEG2 (untrackable). */
+ static inline PGXPValue *pgxp_ptr(uint32_t addr) {
+     uint32_t m = addr & 0x1FFFFFFFu;
+-    if (m < PSX_MAIN_RAM_WINDOW_BYTES)         /* RAM + its mirrors (live map) */
++    if (m < psx_ram_window_bytes())         /* RAM + its mirrors (live map) */
+         return s_ram ? &s_ram[psx_ram_canonical_offset(m) >> 2] : nullptr;
+     if ((m & 0xFFFFFC00u) == 0x1F800000u)      /* scratchpad                  */
+         return &s_scratch[(m & 0x3FCu) >> 2];
+diff --git a/runtime/src/psx_ram_geometry.c b/runtime/src/psx_ram_geometry.c
+index 3df4da38..567e7d66 100644
+--- a/runtime/src/psx_ram_geometry.c
++++ b/runtime/src/psx_ram_geometry.c
+@@ -19,6 +19,8 @@ uint32_t g_psx_ram_size = PSX_MAIN_RAM_RETAIL_BYTES;
+ uint32_t g_psx_ram_mask = PSX_MAIN_RAM_RETAIL_BYTES - 1u;
+ 
+ static int s_ram_8mb_requested;
++static int s_ram_16mb_requested;
++static int s_dma_aperture_reserved;
+ 
+ uint32_t memory_get_ram_bytes(void) { return g_psx_ram_size; }
+ int psx_ram_8mb_active(void) {
+@@ -27,6 +29,8 @@ int psx_ram_8mb_active(void) {
+ 
+ void psx_ram_reset_size_request(void) {
+     s_ram_8mb_requested = 0;
++    s_ram_16mb_requested = 0;
++    /* Aperture allocations persist for the lifetime of the process. */
+ }
+ 
+ int psx_mod_set_main_ram_8mb(int enabled) {
+@@ -34,8 +38,21 @@ int psx_mod_set_main_ram_8mb(int enabled) {
+     return 1;
+ }
+ 
++int psx_mod_set_main_ram_16mb(int enabled) {
++    if (enabled && s_dma_aperture_reserved) return 0;
++    s_ram_16mb_requested = enabled != 0;
++    return 1;
++}
++
++int psx_ram_reserve_dma_aperture(void) {
++    if (s_ram_16mb_requested || g_psx_ram_size == PSX_MAIN_RAM_ARCADE_BYTES) return 0;
++    s_dma_aperture_reserved = 1;
++    return 1;
++}
++
+ void psx_ram_apply_size_request(void) {
+-    const uint32_t bytes = s_ram_8mb_requested ? PSX_MAIN_RAM_EXPANDED_BYTES
++    const uint32_t bytes = s_ram_16mb_requested ? PSX_MAIN_RAM_ARCADE_BYTES :
++                           s_ram_8mb_requested ? PSX_MAIN_RAM_EXPANDED_BYTES
+                                                : PSX_MAIN_RAM_RETAIL_BYTES;
+     g_psx_ram_size = bytes;
+     g_psx_ram_mask = bytes - 1u;
+diff --git a/runtime/src/text_xlate.cpp b/runtime/src/text_xlate.cpp
+index 653c1a07..bf03bcba 100644
+--- a/runtime/src/text_xlate.cpp
++++ b/runtime/src/text_xlate.cpp
+@@ -43,7 +43,7 @@ namespace fs = std::filesystem;
+ // ---------------------------------------------------------------------------
+ inline bool ram_fold(uint32_t va, uint32_t* pa_out) {
+     uint32_t p = va & 0x1FFFFFFFu;
+-    if (p < PSX_MAIN_RAM_WINDOW_BYTES) { *pa_out = psx_ram_canonical_offset(p); return true; }
++    if (p < psx_ram_window_bytes()) { *pa_out = psx_ram_canonical_offset(p); return true; }
+     return false;  // I/O / BIOS / scratchpad — not translatable text storage
+ }
+ inline uint8_t grb(uint8_t* ram, uint32_t va) {
+diff --git a/runtime/tests/test_psx_ram_runtime_map.c b/runtime/tests/test_psx_ram_runtime_map.c
+index 148c2d23..a231321c 100644
+--- a/runtime/tests/test_psx_ram_runtime_map.c
++++ b/runtime/tests/test_psx_ram_runtime_map.c
+@@ -304,6 +304,56 @@ static void check_savestates(void) {
+     free(expanded);
+ }
+ 
++static void check_16mb(void) {
++    uint32_t off;
++    uint8_t *ram = memory_get_ram_ptr();
++    psx_ram_reset_size_request();
++    check(psx_mod_set_main_ram_16mb(1), "16 MiB request accepted");
++    psx_ram_apply_size_request();
++    check(memory_get_ram_bytes() == PSX_MAIN_RAM_ARCADE_BYTES, "16 MiB live");
++    check(psx_ram_resolve(0x80FFFFFCu, 4, &off) && off == 0xFFFFFCu, "last word in RAM");
++    check(!psx_ram_resolve(0x81000000u, 4, &off), "outside RAM");
++    memset(ram, 0, PSX_MAIN_RAM_BACKING_BYTES);
++    for (unsigned bank = 0; bank < 8; ++bank)
++        psx_write_word(0x80001000u + bank * 0x200000u, 0x11220000u + bank);
++    for (unsigned bank = 0; bank < 8; ++bank)
++        check(psx_read_word(0xA0001000u + bank * 0x200000u) == 0x11220000u + bank, "unique banks through CPU");
++    psx_write_word(0x80FFFFFCu, 0xDEADBEEFu);
++    check(psx_read_word(0xA0FFFFFCu) == 0xDEADBEEFu, "top-of-RAM word");
++    check(!psx_ram_reserve_dma_aperture(), "DMA aperture conflict rejected");
++    check(psx_ram_canonical_offset(0x80FFE000u) == 0xFFE000u, "DMA preserves high bank");
++    run_otc(0x80F01010u, 4u);
++    check(psx_read_word(0x80F01010u) == 0x00F0100Cu, "16 MiB DMA high-bank link");
++    check(psx_read_word(0x80F01004u) == 0x00FFFFFFu, "16 MiB DMA high-bank terminator");
++    set_geometry(1);
++    check(!psx_ram_resolve(0x80800000u, 4, &off), "8 MiB mapping restored");
++    psx_write_word(0x80801000u, 0xCAFEBABEu);
++    check(ram[0x801000u] == 4u, "8 MiB mode cannot write upper backing");
++    set_geometry(0);
++    check(!psx_ram_resolve(0x80800000u, 4, &off), "retail mapping restored");
++    size_t len8 = 0, len16 = 0;
++    set_geometry(1);
++    uint8_t *state8 = save_state(&len8, 0x81);
++    psx_ram_reset_size_request();
++    psx_mod_set_main_ram_16mb(1);
++    psx_ram_apply_size_request();
++    uint8_t *state16 = save_state(&len16, 0x16);
++    check(state8 && state16, "8 and 16 MiB states saved");
++    if (state8 && state16) {
++        expect_refused_untouched(state8, len8, "16 MiB rejects 8 MiB state", NULL);
++        CPUState cpu, want;
++        fill_cpu(&want, 0x16);
++        check(boot_state_load_buffer(state16, len16, 0x12345678u, 0x80010000u, &cpu), "16 MiB state loads");
++        check(cpu_equal(&cpu, &want) && ram[0xFFFFFF] == 0x16, "16 MiB state restores CPU and high RAM");
++        set_geometry(1);
++        expect_refused_untouched(state16, len16, "8 MiB rejects 16 MiB state", NULL);
++    }
++    free(state8); free(state16);
++    set_geometry(0);
++    check(psx_ram_reserve_dma_aperture(), "aperture available on retail");
++    check(!psx_mod_set_main_ram_16mb(1), "16 MiB request rejects existing aperture");
++}
++
+ int main(void) {
+     /* Process start and memory_init() without the mod: retail. */
+     check_helpers_everywhere(0, "default geometry is retail 2 MiB mirroring");
+@@ -326,7 +376,8 @@ int main(void) {
+         check_dma(expanded);
+     }
+     check_savestates();
++    check_16mb();
+ 
+-    if (failures == 0) printf("PASS  psx_ram_runtime_map (2 and 8 MiB, real memory/DMA/savestate paths)\n");
++    if (failures == 0) printf("PASS  psx_ram_runtime_map (2, 8 and 16 MiB, real memory/DMA/savestate paths)\n");
+     return failures ? 1 : 0;
+ }
