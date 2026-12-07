@@ -19,9 +19,9 @@ using U = unsigned long long;
 namespace fs = std::filesystem;
 constexpr const char* fields[] = {"openbios","ram_bytes","frame","arena_bytes","used_bytes",
     "free_bytes","overhead_bytes","used_blocks","free_blocks","largest_free",
-    "above_2m_blocks","highest_used_header","vram_bytes","heap_valid"};
+    "above_2m_blocks","highest_used_header","vram_bytes","heap_valid","pool_available","upper_nonzero_pages","pool_nonzero_pages","pool_probe"};
 struct Sample {
-    std::array<U,14> v{};
+    std::array<U,18> v{};
     std::wstring error;
     Clock::time_point time = Clock::now();
 };
@@ -34,7 +34,7 @@ bool number(const std::string& s,const char* key,U& value) {
         return n && pos+n<s.size() && (s[pos+n]==',' || s[pos+n]=='}');
     } catch(...) { return false; }
 }
-Sample query() {
+Sample query(bool probe) {
     Sample a;
     WSADATA w{};
     if(WSAStartup(MAKEWORD(2,2), &w)) { a.error=L"Network initialization failed.";return a; }
@@ -46,9 +46,9 @@ Sample query() {
         sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_port=htons(4370);
         addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
         if(connect(sock,(sockaddr*)&addr,sizeof(addr))==0) {
-            const char req[]="{\"id\":1,\"cmd\":\"wcw_heap_stats\"}\n";
+            const std::string req=probe ? "{\"id\":1,\"cmd\":\"wcw_heap_stats\",\"probe\":1}\n" : "{\"id\":1,\"cmd\":\"wcw_heap_stats\"}\n";
             std::string response;
-            if(send(sock,req,sizeof(req)-1,0)==sizeof(req)-1) {
+            if(send(sock,req.c_str(),(int)req.size(),0)==(int)req.size()) {
                 char buf[1024];int n;
                 while(response.size()<4096 && response.find('\n')==std::string::npos &&
                       (n=recv(sock,buf,sizeof(buf),0))>0) response.append(buf,n);
@@ -58,7 +58,7 @@ Sample query() {
                 for(size_t i=0;i<a.v.size();i++) valid=number(response,fields[i],a.v[i])&&valid;
                 if(!valid || a.v[0]!=1 || (a.v[1]!=2097152 && a.v[1]!=8388608 && a.v[1]!=16777216) ||
                     (a.v[12]!=1048576 && a.v[12]!=2097152) ||
-                    a.v[13]>1 || (a.v[13] && a.v[3]!=a.v[4]+a.v[5]+a.v[6])) a.error=L"Invalid benchmark reply.";
+                    a.v[14]>1 || a.v[15]>2048 || a.v[16]>1536 || a.v[17]>3 || a.v[13]>1 || (a.v[13] && a.v[3]!=a.v[4]+a.v[5]+a.v[6])) a.error=L"Invalid benchmark reply.";
             } else if(response.find("OpenBIOS required")!=std::string::npos)
                 a.error=L"Rejected: active BIOS is not OpenBIOS.";
             else if(response.find("heap not initialized or invalid")!=std::string::npos)
@@ -79,7 +79,8 @@ std::ofstream csv;
 std::future<Sample> pending;
 Clock::time_point nextPoll, origin;
 Sample previous;
-bool havePrevious=false;
+bool havePrevious=false, probeRequested=false;
+U lastProbe=0;
 U mode=0, peak=0, minFree=0, peakAbove=0, samples=0;
 const wchar_t* stages[]={L"Main menu",L"Create a Wrestler",L"Match loading",L"Gameplay",L"Return to menu",L"Other"};
 const char* stageNames[]={"menu","caw","loading","gameplay","return","other"};
@@ -95,7 +96,7 @@ void consume(const Sample& a) {
     if(!a.error.empty()) {
         havePrevious=false;
         SetWindowTextW(status,a.error.c_str());
-        if(csv.is_open() && a.time>=origin) { csv<<std::chrono::duration<double>(a.time-origin).count()<<",gap"; for(int i=0;i<15;++i)csv<<',';csv<<'\n';csv.flush(); }
+        if(csv.is_open() && a.time>=origin) { csv<<std::chrono::duration<double>(a.time-origin).count()<<",gap"; for(int i=0;i<19;++i)csv<<',';csv<<'\n';csv.flush(); }
         return;
     }
     double hz=-1;
@@ -105,13 +106,14 @@ void consume(const Sample& a) {
     }
     if(mode!=a.v[1] || (mode && a.v[2]<previous.v[2])) {
         if(csv.is_open() && mode) finish();
-        mode=a.v[1];peak=0;minFree=0;peakAbove=0;samples=0;
+        mode=a.v[1];peak=0;minFree=0;peakAbove=0;samples=0;lastProbe=0;
     }
     if(a.v[13]) {
         peak=std::max(peak,a.v[4]);minFree=samples?std::min(minFree,a.v[5]):a.v[5];
         peakAbove=std::max(peakAbove,a.v[10]);++samples;
     }
     previous=a;havePrevious=true;
+    if(a.v[17])lastProbe=a.v[17];
     std::wostringstream t;
     t<<L"OpenBIOS  |  Live main RAM: "<<a.v[1]/1048576<<L" MiB\r\n"
       <<L"Physical GPU VRAM: "<<a.v[12]/1048576<<L" MiB (capacity, not use)\r\n";
@@ -123,6 +125,10 @@ void consume(const Sample& a) {
       <<L"Allocated block headers above 2 MiB: "<<a.v[10]<<L"\r\n"
       <<L"Highest allocated header: 0x"<<std::hex<<a.v[11]<<std::dec<<L"\r\n";
     else t<<L"Primary game heap: unavailable (capacity is still verified)\r\n";
+    if(a.v[14]) t<<L"Upper 8 MiB nonzero pages: "<<a.v[15]<<L" / 2048\r\n"
+      <<L"Candidate 6 MiB pool nonzero pages: "<<a.v[16]<<L" / 1536\r\n";
+    else t<<L"Candidate pool requires 16 MiB RAM.\r\n";
+    t<<L"Temporary 8-buffer probe: "<<(lastProbe==1?L"PASS (markers restored)":lastProbe==2?L"Skipped (unsafe/unavailable)":lastProbe==3?L"FAIL (markers restored)":L"Not run")<<L"\r\n";
     t<<L"Emulated frames/sec: ";
     if(hz>=0)t<<std::fixed<<std::setprecision(1)<<hz;else t<<L"Waiting";
     t<<L" (not render FPS)\r\n\r\n";
@@ -149,7 +155,8 @@ LRESULT CALLBACK proc(HWND h,UINT msg,WPARAM w,LPARAM l) {
         }
         if(!pending.valid() && Clock::now()>=nextPoll) {
             nextPoll=Clock::now()+std::chrono::seconds(1);
-            try{pending=std::async(std::launch::async,query);}catch(...){SetWindowTextW(status,L"Unable to start sample.");}
+            const bool probe=probeRequested;probeRequested=false;
+            try{pending=std::async(std::launch::async,query,probe);}catch(...){SetWindowTextW(status,L"Unable to start sample.");}
         }return 0;
     case WM_COMMAND:
         if(LOWORD(w)==1 && !csv.is_open()) {
@@ -165,6 +172,7 @@ LRESULT CALLBACK proc(HWND h,UINT msg,WPARAM w,LPARAM l) {
             origin=Clock::now();mode=0;havePrevious=false;samples=0;
             EnableWindow(start,FALSE);EnableWindow(stop,TRUE);
         } else if(LOWORD(w)==2) finish();
+        else if(LOWORD(w)==3) {probeRequested=true;nextPoll=Clock::now();}
         return 0;
     case WM_DESTROY:
         KillTimer(h,1);finish();window=nullptr;return 0;
@@ -179,18 +187,19 @@ void OpenHeapBenchmark(HWND owner,const std::filesystem::path& gameDir) {
     wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_WINDOW+1);
     wc.lpszClassName=L"WCWHeapBenchmark";RegisterClassW(&wc);
     window=CreateWindowW(wc.lpszClassName,L"WCW - OpenBIOS RAM / heap benchmark",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU,
-                        CW_USEDEFAULT,CW_USEDEFAULT,660,420,owner,nullptr,wc.hInstance,nullptr);
+                        CW_USEDEFAULT,CW_USEDEFAULT,660,500,owner,nullptr,wc.hInstance,nullptr);
     if(!window)return;
-    status=ctl(window,L"STATIC",L"Waiting for game...",0,20,15,600,275);
-    ctl(window,L"STATIC",L"Test stage:",0,20,290,80,25);
-    stage=ctl(window,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_TABSTOP,105,287,220,180);
+    status=ctl(window,L"STATIC",L"Waiting for game...",0,20,15,600,330);
+    ctl(window,L"STATIC",L"Test stage:",0,20,345,80,25);
+    stage=ctl(window,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_TABSTOP,105,342,220,180);
     for(auto s:stages)SendMessageW(stage,CB_ADDSTRING,0,(LPARAM)s);
     SendMessageW(stage,CB_SETCURSEL,0,0);
-    start=ctl(window,L"BUTTON",L"Start CSV",WS_TABSTOP,335,287,130,30,1);
-    stop=ctl(window,L"BUTTON",L"Stop CSV",WS_TABSTOP,475,287,130,30,2);
+    start=ctl(window,L"BUTTON",L"Start CSV",WS_TABSTOP,335,342,130,30,1);
+    stop=ctl(window,L"BUTTON",L"Stop CSV",WS_TABSTOP,475,342,130,30,2);
     EnableWindow(stop,FALSE);
-    ctl(window,L"STATIC",L"Cold boot each RAM mode. Keep the same settings, match and actions.",0,20,340,610,26);
-    mode=0;havePrevious=false;csvpath.clear();nextPoll=Clock::now();
+    ctl(window,L"BUTTON",L"Probe extra RAM (temporary)",WS_TABSTOP,20,380,300,30,3);
+    ctl(window,L"STATIC",L"Zero pages are not proof of ownership. Record all stages before allocating.",0,20,422,610,26);
+    mode=0;havePrevious=false;lastProbe=0;probeRequested=false;csvpath.clear();nextPoll=Clock::now();
     if(pending.valid()) { try { pending.get(); } catch(...) {} }
     SetTimer(window,1,100,nullptr);ShowWindow(window,SW_SHOW);
 }

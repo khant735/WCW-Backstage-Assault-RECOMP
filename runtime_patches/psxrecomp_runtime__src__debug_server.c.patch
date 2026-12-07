@@ -1,5 +1,5 @@
 diff --git a/runtime/src/debug_server.c b/runtime/src/debug_server.c
-index 9d4b592f..f8babe48 100644
+index 9d4b592..23aa5aa 100644
 --- a/runtime/src/debug_server.c
 +++ b/runtime/src/debug_server.c
 @@ -53,6 +53,9 @@
@@ -12,37 +12,53 @@ index 9d4b592f..f8babe48 100644
  #include "card_read_summary.h"
  #include "card_data_writes.h"
  #include "crash_trace.h"
-@@ -5246,6 +5249,29 @@ static void handle_disasm(int id, const char *json)
+@@ -5246,6 +5249,45 @@ static void handle_disasm(int id, const char *json)
  }
  #endif /* !PSX_NO_DEBUG_TOOLS */
  
-+/* WCW-specific primary heap benchmark: no writes or full-RAM transfers. */
++/* WCW primary heap and upper-RAM census; optional transient marker probe. */
 +static void handle_wcw_heap_stats(int id, const char *json)
 +{
-+    (void)json;
++    extern uint8_t *memory_get_ram_ptr(void);
 +    if (!psx_bios_image.image_id || strcmp(psx_bios_image.image_id, "OPENBIOS")) {
 +        send_err(id, "OpenBIOS required"); return;
 +    }
 +    WcwHeapStats s = {0};
 +    uint32_t ram = psx_ram_live_bytes();
 +    unsigned heap_valid = (unsigned)wcw_heap_scan(psx_read_word, ram, &s);
-+    char out[768];
++    unsigned upper_pages=0, pool_pages=0, probe=0;
++    uint8_t *backing=memory_get_ram_ptr();
++    unsigned pool_available=(ram==0x1000000u && backing!=NULL);
++    if (pool_available) {
++        upper_pages=wcw_pool_nonzero_pages(backing,0x800000u,0x1000000u);
++        pool_pages=wcw_pool_nonzero_pages(backing,WCW_POOL_LO,WCW_POOL_HI);
++    }
++    if (json_get_int(json,"probe",0)==1) {
++        /* Reject expanded primary heaps, netplay, or an occupied candidate. */
++        int stock_heap=heap_valid && s.arena_bytes==0x000e9a70u;
++        extern volatile int g_ds_recording;
++        probe=(psx_netplay_active() || g_ls_mode || g_ds_recording || g_psx_render_pass_active) ? 2 :
++            wcw_pool_probe(backing,ram,stock_heap,psx_read_word);
++    }
++    char out[1024];
 +    snprintf(out, sizeof(out),
 +        "{\"id\":%d,\"ok\":true,\"openbios\":1,\"ram_bytes\":%u,"
 +        "\"frame\":%llu,\"arena_bytes\":%u,\"used_bytes\":%u,"
-+        "\"free_bytes\":%u,\"overhead_bytes\":%u,\"used_blocks\":%u,"
-+        "\"free_blocks\":%u,\"largest_free\":%u,\"above_2m_blocks\":%u,"
-+        "\"highest_used_header\":%u,\"vram_bytes\":%u,\"heap_valid\":%u}",
++        "\"free_bytes\":%u,\"overhead_bytes\":%u,\"used_blocks\":%u,\"free_blocks\":%u,"
++        "\"largest_free\":%u,\"above_2m_blocks\":%u,\"highest_used_header\":%u,"
++        "\"vram_bytes\":%u,\"heap_valid\":%u,\"pool_available\":%u,"
++        "\"upper_nonzero_pages\":%u,\"pool_nonzero_pages\":%u,\"pool_probe\":%u}",
 +        id, ram, (unsigned long long)s_frame_count, s.arena_bytes,
 +        s.used_bytes, s.free_bytes, s.overhead_bytes, s.used_blocks,
-+        s.free_blocks, s.largest_free, s.above_2m_blocks, s.highest_used_header, PSX_VRAM_BYTES, heap_valid);
++        s.free_blocks, s.largest_free, s.above_2m_blocks, s.highest_used_header,
++        PSX_VRAM_BYTES, heap_valid, pool_available, upper_pages, pool_pages, probe);
 +    debug_server_send_line(out);
 +}
 +
  static void handle_read_ram(int id, const char *json)
  {
      char addr_str[32];
-@@ -15208,6 +15234,7 @@ static const CmdEntry s_commands[] = {
+@@ -15208,6 +15250,7 @@ static const CmdEntry s_commands[] = {
      { "record_frame_dump", handle_record_frame_dump },
      { "record_reads_dump", handle_record_reads_dump },
      { "get_registers",     handle_get_registers },

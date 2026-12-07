@@ -172,6 +172,7 @@ jobs:
           '@ | python -
           if ($LASTEXITCODE -ne 0) { throw 'Executable dependency validation failed' }
           Copy-Item game.toml,Launch.cmd,Launch_*.cmd dist
+          "Build $env:GITHUB_RUN_NUMBER | $env:GITHUB_SHA | $env:GITHUB_REF_NAME" | Set-Content dist/BUILD-INFO.txt -Encoding ascii
           $bundled = Join-Path $exe.Directory.FullName 'mods/bundled'
           if (!(Test-Path $bundled)) { throw 'Staged mod catalog missing' }
           New-Item -ItemType Directory dist/mods -Force | Out-Null

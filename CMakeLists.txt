@@ -32,6 +32,8 @@ target_include_directories(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/comp
 target_link_libraries(psx-runtime PRIVATE miniz)
 
 add_executable(wcw-heap-stats-test tools/test_heap_stats.c)
+add_executable(wcw-pool-test tools/test_wcw_pool.c)
+target_include_directories(wcw-pool-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compat")
 
 if(WIN32)
   add_executable(AdvancedOptions WIN32
