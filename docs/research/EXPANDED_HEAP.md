@@ -1,6 +1,6 @@
 # Experimental 8 MiB main RAM / game heap expansion (SLUS-01274)
 
-**Status:** static patch and framework validation passed; actual game boots and gameplay on the expanded heap are not yet verified. Default remains stock retail RAM.
+**Status:** static patch and framework validation passed; the user reported that OpenBIOS boots to the main menu and gameplay in 8 MiB mode. Full stress testing and measured performance comparison are still pending. Default remains stock retail RAM.
 
 ## Identified EA arena allocator
 
@@ -75,3 +75,41 @@ Unlike the native disc-layout gate, the standalone DuckStation tool still checks
 During play testing, verify the same pool pointer and new sentinel (expected 0x807FDFE0 at 0x801145AC). Verify real allocations above 0x80200000 and their contents, nonaliasing of the four banks, cold boot, menus, CAW, loading each overlay, entrances, match transitions and returning to the menu. Exercise repeated allocate/free, memory-card save/load, GPU DMA, audio/streaming, and save states. Check both 2 MiB and 8 MiB modes for regressions. If allocation metadata or pointers are wrong, switch off and diagnose rather than enlarge further.
 
 Expanded main RAM does not expand PS1 VRAM/SPU RAM, fixed player arrays, the CPU budget, or the game's original match limits.
+
+## OpenBIOS-only A/B benchmark
+
+In the Windows build, start the game normally with OpenBIOS. Press F8, then
+**RAM / Heap Benchmark** in Advanced Options (or open AdvancedOptions.exe
+alongside the running game). The read-only monitor polls once per second on
+localhost:4370. It rejects a non-OpenBIOS backend and an uninitialized or
+inconsistent allocator chain. The live RAM size is measured, not inferred
+from the checkbox or a requested configuration.
+
+1. Cold boot with the expanded-heap feature disabled; verify **2 MiB** on the
+   monitor. Start CSV at the menu. Use the stage selector to mark menu, CAW,
+   match loading, gameplay and returning to menu. Use the same wrestlers,
+   arena, costumes, settings and sequence of actions and run for the same time.
+2. Stop CSV, quit the game, enable the expanded-heap feature (see state.toml
+   above), then cold boot again. Verify **8 MiB**. Start a new CSV and repeat.
+   Keep save states separate, and do not change BIOS, renderer or speed settings.
+3. Compare per-stage peak allocated payload, minimum free payload, largest
+   free block and peak count of allocated headers beyond 0x80200000. A
+   nonzero above-boundary count is direct evidence of real allocation in
+   expanded RAM; additional free capacity alone does not mean the game used it.
+   Also compare observed loading time, stability and emulated frames/sec.
+   Emulated frames/sec is not renderer FPS. Loading time is approximate from
+   stage marks; samples are periodic, not per-allocation high-water marks.
+
+CSV files are timestamped and saved alongside the executable. Gaps are
+recorded when a sample cannot be verified; no memory values are fabricated.
+The monitor stops recording on a detected RAM-mode change or frame counter
+reset. Close the benchmark before restarting the game. The metric is for the
+primary EA allocator, excluding stack, static data, VRAM and SPU RAM.
+Header-address counts do not count allocations whose payload crosses the
+2 MiB boundary while the header remains below it.
+
+Local scanner verification: synthetic 8 MiB chain with an allocated block
+at 0x80200000, incorrect RAM size and cyclic chain rejection; all six retail
+RAM dumps accepted. CAW free payload was 61,912–77,448 bytes; in-game capture
+free payload was 80,024 bytes. Live expanded-heap samples still need to be
+collected on Windows.

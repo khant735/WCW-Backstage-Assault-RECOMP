@@ -15,6 +15,8 @@ $build = Join-Path $PSScriptRoot 'build-release'
 if ($LASTEXITCODE -ne 0) { throw 'Resolution compatibility patch failed.' }
 & cmake -S $PSScriptRoot -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ "-DPSXRECOMP_ROOT=$Framework" -DPSXRECOMP_BIOS_STEMS=OpenBIOS -DPSX_REWIND=OFF -DPSX_SETUP_WIZARD=OFF -DPSX_DEBUG_TOOLS=ON
 if ($LASTEXITCODE -ne 0) { throw 'Configure failed.' }
-& cmake --build $build --target psx-runtime AdvancedOptions
+& cmake --build $build --target psx-runtime AdvancedOptions wcw-heap-stats-test
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
+& (Join-Path $build 'wcw-heap-stats-test.exe')
+if ($LASTEXITCODE -ne 0) { throw 'Heap scanner test failed.' }
 Copy-Item (Join-Path $PSScriptRoot 'game.toml') $build -Force
