@@ -11,7 +11,7 @@ on:
         type: string
         default: v0.15B.3
   push:
-    branches: ['main']
+    branches: ['main', 'experimental/16mib-main-ram']
     tags: ['v*']
 permissions:
   contents: read
