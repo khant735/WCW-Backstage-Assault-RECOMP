@@ -417,6 +417,38 @@ AI-generated arena concepts, not implemented gameplay. Backstage Assault already
 
 The Tower of Doom concept uses lightweight tubular framing, angled ladders and visible structural sway inspired by the original footage. The Doomsday Cage uses a rectangular scaffold-like tower with fighting compartments, while the Triple Cage uses progressively smaller heavy-truss enclosures. Historical dimensions and exact access geometry remain approximate.
 
+## Proposed WCW World War 3 — Three-Ring Battle Royal
+
+![WCW World War 3 (1995) — editable Blender arena mockup](WCW_World_War_3_1995_west_arena_mockup.jpg)
+
+*Original 3D arena concept rendered from the revised editable Blender model, inspired by the 1995 event. The three staggered rings, central seating section, short entrance tunnel, open barricaded entrance aisle and clear fighting areas are proposed arena features, not a verified architectural survey or implemented gameplay.*
+
+### Real-life WCW World War 3 events (1995–1998)
+
+World Championship Wrestling held four annual World War 3 pay-per-views in November from 1995 to 1998. The signature match was a **60-man battle royal fought across three wrestling rings**, with **20 wrestlers assigned to each ring** (60 divided by 3). Unlike a Royal Rumble with timed arrivals, the standard World War 3 format began with all competitors already in their assigned rings. As eliminations reduced the field, surviving wrestlers moved into the designated central ring for the final phase. The last remaining wrestler won.
+
+| Event | Date | Venue | Advertised entrants | Starting allocation (standard format) | Winner | Prize |
+| --- | --- | --- | ---: | --- | --- | --- |
+| World War 3 1995 | 26 November 1995 | Norfolk Scope, Norfolk, Virginia | 60 | 20 / 20 / 20 | Randy Savage | Vacant WCW World Heavyweight Championship |
+| World War 3 1996 | 24 November 1996 | Norfolk Scope, Norfolk, Virginia | 60 | 20 / 20 / 20 | The Giant | Future WCW World Heavyweight Championship match |
+| World War 3 1997 | 23 November 1997 | The Palace of Auburn Hills, Auburn Hills, Michigan | 60 | 20 / 20 / 20 scheduled; 59 actually started | Scott Hall | Future WCW World Heavyweight Championship match |
+| WCW/nWo World War 3 1998 | 22 November 1998 | The Palace of Auburn Hills, Auburn Hills, Michigan | 60 | 20 / 20 / 20 | Kevin Nash | WCW World Heavyweight Championship match at Starrcade 1998 |
+
+**1997 exception:** Kevin Nash was originally scheduled to enter but did not appear at the opening bell. Only 59 wrestlers began the match; Hollywood Hulk Hogan later entered as the surprise 60th participant. Nash subsequently interfered disguised as Sting. The precise ring-by-ring allocation of the 59 opening competitors has not been independently verified, so the table distinguishes the scheduled 20-per-ring format from the actual opening total.
+
+In the original format, elimination involved going over the top rope and touching the arena floor with both feet. The 1997 version permitted eliminations through or beneath the ropes as well, and 1998 also allowed pinfalls and submissions. The 1995 and 1996 formats consolidated the remaining 30 wrestlers into one ring; the 1998 version consolidated at 20 remaining. The 1997 consolidation threshold differs between retrospective accounts, so it is not specified here.
+
+Historical references: [WWE retrospective with William Regal](https://www.wwe.com/inside/wcw/regal-relives-world-war-3), [event dates and venues](https://www.thesmackdownhotel.com/events-results/ppv-history?show=world-war-3), [historical match results](https://www.prowrestlinghistory.com/supercards/usa/wcw/ww3.html), [1995 rules review](https://wrestlingrecaps.com/2011/01/22/wcw-world-war-3-1995-11261995/), [1996 rules review](https://411mania.com/wrestling/leightys-retro-review-wcw-world-war-3-1996/), [1997 review and late entrant](https://itrwrestling.com/features/every-world-war-3-event-ranked/), [1997 broadcast recap](https://www.cagesideseats.com/wwe/2015/10/10/9493401/wcw-world-war-3-1997-results-live-blog-scott-hall), [1998 contemporary report](https://slamwrestling.net/report/nash-dominates-ww3/) and [1998 rules review](https://tjrwrestling.net/review/wcw-world-war-3-1998-review/).
+
+### Proposed gameplay implementation
+
+- Three simultaneously active rings, each initially accommodating up to 20 wrestlers for the authentic full 60-participant format.
+- Configurable elimination rules, ring assignment and consolidation thresholds, including historical rule variants.
+- Continuous AI navigation, ring-to-ring transfers, ropes, collision and off-ring fighting areas.
+- Multi-ring camera coverage and a remaining-wrestlers counter.
+
+**Status:** Arena and match-type concept only. Supporting 60 simultaneous wrestlers, expanded memory/VRAM budgets, AI, collision, camera handling and the match logic require separate implementation and performance verification.
+
 ## Proposed WarGames — The Match Beyond
 
 WarGames was devised by Dusty Rhodes for Jim Crockett Promotions and debuted during the NWA Great American Bash tour at The Omni in Atlanta on **4 July 1987**. Its signature arena was a **single roofed steel cage spanning two adjacent wrestling rings**. The classic version was a team elimination-free surrender contest rather than a cage-escape match. The standard opening period was five minutes, followed by alternating team entries typically every two minutes; one side gained the first temporary numbers advantage through a coin toss. Only once all competitors entered did **The Match Beyond** begin, with victory decided by submission or surrender rather than pinfall or escaping the cage.
