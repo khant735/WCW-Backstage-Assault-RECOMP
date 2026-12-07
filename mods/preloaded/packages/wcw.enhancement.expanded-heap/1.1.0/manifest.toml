@@ -1,0 +1,41 @@
+format_version = 7
+id = "wcw.enhancement.expanded-heap"
+version = "1.1.0"
+name = "Expanded Game Heap (Experimental)"
+author = "WCW Backstage Assault RECOMP"
+description = "Opt-in experimental 16 MiB main RAM. Requires a cold boot. Gameplay validation is pending."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SLUS-01274"
+# Exact disc EXE layout and instructions checked by WCW startup preflight.
+# Whole-file hash remains diagnostic, not an allowlist.
+
+[[feature]]
+id = "expanded-heap"
+name = "Expanded Game Heap (16 MiB RAM)"
+description = "Experimental. Enables the framework's 16 MiB RAM mapping and extends the game's heap ceiling, preserving the top 8 KiB stack reserve. Restart to change; use separate save states."
+group = "Advanced"
+default_enabled = false
+
+[[plugin]]
+feature = "expanded-heap"
+id = "psx.16mb-ram"
+
+# SLUS startup: lui a1, 0x801f -> lui a1, 0x80ff.
+# Guard the entire argument setup and call, not just the LUI word.
+[[patch]]
+feature = "expanded-heap"
+target = "main_exe"
+address = 0x800185BC
+expected = "1f 80 05 3c 00 e0 a5 34 11 80 04 3c 93 41 84 24 fc ff 02 24 24 20 82 00 00 04 84 24 d2 bd 01 0c 23 28 a4 00"
+replace = "ff 80 05 3c 00 e0 a5 34 11 80 04 3c 93 41 84 24 fc ff 02 24 24 20 82 00 00 04 84 24 d2 bd 01 0c 23 28 a4 00"
+
+# All four startup stack table entries must move to the exclusive 16 MiB end.
+[[patch]]
+feature = "expanded-heap"
+target = "main_exe"
+address = 0x80013734
+expected = "00 00 80 00 00 00 80 00 00 00 80 00 00 00 80 00"
+replace = "00 00 00 01 00 00 00 01 00 00 00 01 00 00 00 01"
