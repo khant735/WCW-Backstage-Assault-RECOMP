@@ -1,0 +1,1069 @@
+diff --git a/runtime/include/gl_scale_limits.h b/runtime/include/gl_scale_limits.h
+index ce1c083..dec2409 100644
+--- a/runtime/include/gl_scale_limits.h
++++ b/runtime/include/gl_scale_limits.h
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ /* gl_scale_limits.h — how large an internal-resolution scale the OpenGL
+  * backend may allocate.
+  *
+@@ -18,7 +19,7 @@
+ #include <stdint.h>
+ 
+ #define PSX_GL_VRAM_W 1024
+-#define PSX_GL_VRAM_H 512
++#define PSX_GL_VRAM_H PSX_VRAM_HEIGHT
+ 
+ /* RGBA8 colour + D24S8 depth-stencil per internal pixel. The copy scratch is
+  * sized lazily to the largest copy, so it is not part of the fixed cost. */
+diff --git a/runtime/include/gpu_vram_dirty.h b/runtime/include/gpu_vram_dirty.h
+index d34b15b..f17747f 100644
+--- a/runtime/include/gpu_vram_dirty.h
++++ b/runtime/include/gpu_vram_dirty.h
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ #ifndef PSX_GPU_VRAM_DIRTY_H
+ #define PSX_GPU_VRAM_DIRTY_H
+ 
+@@ -19,7 +20,7 @@
+ extern "C" {
+ #endif
+ 
+-#define GPU_VRAM_DIRTY_H 512u
++#define GPU_VRAM_DIRTY_H PSX_VRAM_HEIGHT
+ #define GPU_VRAM_DIRTY_W 1024u
+ 
+ /* 0 offline / delay-sync; 1 after psx_netplay_rb_start. */
+diff --git a/runtime/include/gpu_vram_geometry.h b/runtime/include/gpu_vram_geometry.h
+new file mode 100644
+index 0000000..ea8e2f6
+--- /dev/null
++++ b/runtime/include/gpu_vram_geometry.h
+@@ -0,0 +1,24 @@
++#ifndef PSX_GPU_VRAM_GEOMETRY_H
++#define PSX_GPU_VRAM_GEOMETRY_H
++/* Opt-in native game runtime. Physical storage is fixed for an entire build.
++ * GP1(09h) enables extended guest coordinates and TPAGE bit 11. */
++#define PSX_VRAM_WIDTH 1024
++#ifdef PSX_VRAM_2MB
++#define PSX_VRAM_HEIGHT 1024
++#define PSX_VRAM_Y_HALF_GLSL "512.0"
++#define PSX_VRAM_Y_MASK_GLSL "1023"
++#else
++#define PSX_VRAM_HEIGHT 512
++#define PSX_VRAM_Y_HALF_GLSL "256.0"
++#define PSX_VRAM_Y_MASK_GLSL "511"
++#endif
++#define PSX_VRAM_WORDS (PSX_VRAM_WIDTH * PSX_VRAM_HEIGHT)
++#define PSX_VRAM_BYTES (PSX_VRAM_WORDS * 2u)
++static inline unsigned psx_vram_tpage_y(unsigned page) {
++    return ((page >> 4) & 1u) * 256u
++#ifdef PSX_VRAM_2MB
++         + ((page >> 11) & 1u) * 512u
++#endif
++         ;
++}
++#endif
+diff --git a/runtime/runtime.cmake b/runtime/runtime.cmake
+index 56cf540..1213eab 100644
+--- a/runtime/runtime.cmake
++++ b/runtime/runtime.cmake
+@@ -1932,6 +1932,12 @@ function(psxrecomp_add_runtime_target target)
+     endif()
+     message(STATUS "psxrecomp ${target}: PSX_MAX_PLAYERS=${PSXRT_MAX_PLAYERS}")
+ 
++    option(PSX_ENABLE_2MB_VRAM "Experimental native 2 MiB GPU VRAM" OFF)
++    set(_psx_vram_height 512)
++    if(PSX_ENABLE_2MB_VRAM AND NOT PSXRT_ORACLE AND NOT PSXRT_COSIM)
++        set(_psx_vram_height 1024)
++        target_compile_definitions(${target} PRIVATE PSX_VRAM_2MB=1)
++    endif()
+     target_compile_definitions(${target} PRIVATE
+         DEFAULT_DEBUG_PORT=${PSXRT_DEBUG_PORT}
+         PSX_DEFAULT_BIOS_PATH="${PSXRT_DEFAULT_BIOS_PATH}"
+@@ -2391,7 +2397,7 @@ function(psxrecomp_add_runtime_target target)
+         file(GLOB _vk_shaders
+             "${_vk_shader_dir}/*.vert" "${_vk_shader_dir}/*.frag"
+             "${_vk_shader_dir}/*.comp")
+-        set(_vk_gen_dir "${CMAKE_CURRENT_BINARY_DIR}/${target}_vkgen")
++        set(_vk_gen_dir "${CMAKE_CURRENT_BINARY_DIR}/${target}_vkgen_${_psx_vram_height}")
+         set(_vk_spv_hdr "${_vk_gen_dir}/vk_shaders_spv.h")
+         add_custom_command(
+             OUTPUT  "${_vk_spv_hdr}"
+@@ -2400,6 +2406,7 @@ function(psxrecomp_add_runtime_target target)
+                     "${PSXRECOMP_ROOT}/tools/embed_spirv.py"
+                     --glslc "${GLSLC_EXE}"
+                     --out   "${_vk_spv_hdr}"
++                    --vram-height ${_psx_vram_height}
+                     ${_vk_shaders}
+             DEPENDS ${_vk_shaders}
+                     "${PSXRECOMP_ROOT}/tools/embed_spirv.py"
+diff --git a/runtime/shaders/blit.vert b/runtime/shaders/blit.vert
+index adb9711..f72376d 100644
+--- a/runtime/shaders/blit.vert
++++ b/runtime/shaders/blit.vert
+@@ -1,4 +1,7 @@
+ #version 450
++#ifndef PSX_VRAM_HEIGHT
++#define PSX_VRAM_HEIGHT 512
++#endif
+ /* Quad blit (vertex-less): CPU->VRAM upload flushes and VRAM->VRAM copies. The
+  * destination rect (native VRAM px) rides in the push constant; six gl_VertexID
+  * positions form two triangles. The SxS supersample is just a larger
+@@ -18,5 +21,5 @@ void main() {
+     float px = mix(float(pc.u_rect.x), float(pc.u_rect.z), uv.x);
+     float py = mix(float(pc.u_rect.y), float(pc.u_rect.w), uv.y);
+     gl_Position = vec4((px + pc.u_shift) / 512.0 - 1.0,
+-                       (py + pc.u_shift) / 256.0 - 1.0, 0.0, 1.0);
++                       (py + pc.u_shift) / (float(PSX_VRAM_HEIGHT) * 0.5) - 1.0, 0.0, 1.0);
+ }
+diff --git a/runtime/shaders/geo.vert b/runtime/shaders/geo.vert
+index f585932..bad1261 100644
+--- a/runtime/shaders/geo.vert
++++ b/runtime/shaders/geo.vert
+@@ -1,4 +1,7 @@
+ #version 450
++#ifndef PSX_VRAM_HEIGHT
++#define PSX_VRAM_HEIGHT 512
++#endif
+ /* Untextured geometry (flat / gouraud triangles, lines, flat rects).
+  * Position is in PSX VRAM pixel space (0..1024, 0..512); map to NDC for the
+  * 1024x512 VRAM image (resolution-independent, so the SxS supersample is just
+@@ -19,6 +22,6 @@ layout(push_constant) uniform PC {
+ layout(location = 0) noperspective out vec4 v_col;
+ void main() {
+     gl_Position = vec4((in_pos.x + pc.u_shift + pc.u_xoff) / pc.u_xhalf - 1.0,
+-                       (in_pos.y + pc.u_shift) / 256.0 - 1.0, 0.0, 1.0);
++                       (in_pos.y + pc.u_shift) / (float(PSX_VRAM_HEIGHT) * 0.5) - 1.0, 0.0, 1.0);
+     v_col = in_col;
+ }
+diff --git a/runtime/shaders/geo_tex.frag b/runtime/shaders/geo_tex.frag
+index 02f961c..a8d7779 100644
+--- a/runtime/shaders/geo_tex.frag
++++ b/runtime/shaders/geo_tex.frag
+@@ -1,4 +1,7 @@
+ #version 450
++#ifndef PSX_VRAM_HEIGHT
++#define PSX_VRAM_HEIGHT 512
++#endif
+ /* Textured fragment: sample raw 1555 VRAM (integer), CLUT-decode per depth,
+  * texture window, optional bilinear, texel-0 cutout discard, STP-split discard,
+  * PS1 *2-around-0x80 colour modulation. Output alpha = bit15 of the written
+@@ -29,7 +32,7 @@ layout(push_constant) uniform PC {
+ layout(location = 0) out vec4 frag;
+ 
+ int vram_at(int x, int y) {
+-    return int(texelFetch(u_vram, ivec2(x & 1023, y & 511), 0).r);
++    return int(texelFetch(u_vram, ivec2(x & 1023, y & (PSX_VRAM_HEIGHT - 1)), 0).r);
+ }
+ int fetch_texel(int u, int v) {
+     u &= 255; v &= 255;
+diff --git a/runtime/shaders/geo_tex.vert b/runtime/shaders/geo_tex.vert
+index d0c1786..890960a 100644
+--- a/runtime/shaders/geo_tex.vert
++++ b/runtime/shaders/geo_tex.vert
+@@ -1,4 +1,7 @@
+ #version 450
++#ifndef PSX_VRAM_HEIGHT
++#define PSX_VRAM_HEIGHT 512
++#endif
+ /* Textured primitives. Per-prim texture state (texpage, clut, depth, raw, uv
+  * limits) rides in FLAT vertex attributes so consecutive prims with the same
+  * blend/mask/texture-window/filter coalesce into one draw (see flush_tex_batch).
+@@ -51,6 +54,6 @@ void main() {
+      * rasterizer interpolates v_uv_p hyperbolically. a_q == 0 => w == 1.0. */
+     float w = (a_q > 0.0) ? (1.0 / a_q) : 1.0;
+     vec2 ndc = vec2((a_pos.x + pc.u_shift + pc.u_xoff) / pc.u_xhalf - 1.0,
+-                    (a_pos.y + pc.u_shift) / 256.0 - 1.0);
++                    (a_pos.y + pc.u_shift) / (float(PSX_VRAM_HEIGHT) * 0.5) - 1.0);
+     gl_Position = vec4(ndc * w, 0.0, w);
+ }
+diff --git a/runtime/shaders/pack.comp b/runtime/shaders/pack.comp
+index 1205fb6..ffa424c 100644
+--- a/runtime/shaders/pack.comp
++++ b/runtime/shaders/pack.comp
+@@ -1,4 +1,7 @@
+ #version 450
++#ifndef PSX_VRAM_HEIGHT
++#define PSX_VRAM_HEIGHT 512
++#endif
+ /* PACK: re-encode the RGBA8 supersampled VRAM image into the native R16_UINT
+  * raw mirror (the texture-sampling source). Each native pixel takes the
+  * top-left sample of its SxS block (the sample at the exact native coord), so
+@@ -15,7 +18,7 @@ layout(push_constant) uniform PC {
+ } pc;
+ void main() {
+     ivec2 p = ivec2(gl_GlobalInvocationID.xy) + ivec2(pc.off_x, pc.off_y);
+-    if (p.x >= 1024 || p.y >= 512) return;
++    if (p.x >= 1024 || p.y >= PSX_VRAM_HEIGHT) return;
+     vec4 c = texelFetch(u_hr, p * pc.u_scale, 0);
+     uint r = uint(c.r * 255.0 + 0.5) >> 3;
+     uint g = uint(c.g * 255.0 + 0.5) >> 3;
+diff --git a/runtime/src/boot_state.c b/runtime/src/boot_state.c
+index a52a04d..90bb573 100644
+--- a/runtime/src/boot_state.c
++++ b/runtime/src/boot_state.c
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ #include "boot_state.h"
+ #include "fntrace.h"
+ #include "mod_memory.h"
+@@ -42,7 +43,7 @@ static double boot_state_mono_ms(void) {
+ 
+ #define SPAD_SIZE  (1024u)
+ #define VRAM_W     1024
+-#define VRAM_H     512
++#define VRAM_H     PSX_VRAM_HEIGHT
+ #define VRAM_SIZE  ((uint32_t)(VRAM_W * VRAM_H * 2))  /* 1 MB, 16bpp */
+ 
+ /* ---- core accessors (existing runtime modules) ---- */
+@@ -96,7 +97,11 @@ static uint32_t boot_state_ram_cookie(void) {
+            psx_ram_8mb_active() ? BOOT_STATE_RAM_8MB_COOKIE : 0u;
+ }
+ static uint32_t boot_state_layout_cookie(void) {
+-    return psx_mod_memory_layout_cookie() ^ boot_state_ram_cookie();
++    return psx_mod_memory_layout_cookie() ^ boot_state_ram_cookie()
++#ifdef PSX_VRAM_2MB
++           ^ 0x56524132u /* VRAM2 layout cookie */
++#endif
++           ;
+ }
+ 
+ /* CPU regs wire: 32+3+32+32+32 LE u32 = 131 * 4 = 524 bytes (no padding). */
+diff --git a/runtime/src/cosim_state.c b/runtime/src/cosim_state.c
+index 9a04f8a..854a432 100644
+--- a/runtime/src/cosim_state.c
++++ b/runtime/src/cosim_state.c
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ #ifdef PSX_COSIM
+ /* cosim_state.c — full guest-architectural-state canonical hash. See COSIM_ORACLE.md
+  * and cosim_state.h. Active ONLY in the PSX_COSIM build; empty TU otherwise (safe in
+@@ -59,7 +60,7 @@ extern void gr_vram_transfer_out(int x, int y, int w, int h, uint16_t *dst);
+ #define RAM_PAGES_CAP (PSX_MAIN_RAM_BACKING_BYTES / PAGE)
+ #define RAM_PAGES  (RAM_SIZE / PAGE)
+ #define VRAM_W 1024
+-#define VRAM_H 512
++#define VRAM_H PSX_VRAM_HEIGHT
+ #define VRAM_SIZE ((uint32_t)(VRAM_W * VRAM_H * 2))   /* 1 MB */
+ #define VRAM_PAGES (VRAM_SIZE / PAGE)     /* 256 */
+ 
+diff --git a/runtime/src/gpu.c b/runtime/src/gpu.c
+index 0cc1b91..2abc80a 100644
+--- a/runtime/src/gpu.c
++++ b/runtime/src/gpu.c
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ /* gpu.c — PS1 GPU hardware simulation (Phase 3, Step 1).
+  *
+  * Implements:
+@@ -60,7 +61,7 @@ extern uint8_t  psx_read_byte(uint32_t addr);
+ extern uint32_t psx_read_word(uint32_t addr);
+ 
+ /* ---- VRAM ---- */
+-static uint16_t vram[1024 * 512];
++static uint16_t vram[PSX_VRAM_WORDS];
+ 
+ /* ---- GP0 state machine ---- */
+ 
+@@ -3138,7 +3139,21 @@ static uint32_t vram_write_remaining;          /* words remaining */
+  * rectangle instead of hundreds of thousands of single-pixel callbacks. The
+  * CPU-visible transfer remains ordered because GP0 accepts no next command
+  * until this payload is complete. Maximum PS1 transfer = full VRAM (1 MiB). */
+-static uint16_t vram_write_pixels[1024 * 512];
++static uint16_t vram_write_pixels[PSX_VRAM_WORDS];
++#ifdef PSX_VRAM_2MB
++static uint32_t s_upper_vram_enabled;
++#endif
++static unsigned gpu_command_height(void) {
++#ifdef PSX_VRAM_2MB
++    if (s_upper_vram_enabled) return PSX_VRAM_HEIGHT;
++#endif
++    return 512u;
++}
++static unsigned gpu_command_y_mask(void) { return gpu_command_height() - 1u; }
++static uint16_t gpu_tpage_mask(void) {
++    return (uint16_t)(0x1ffu | (gpu_command_height() > 512u ? 0x800u : 0u));
++}
++
+ 
+ /* Depth24 CPU→VRAM upload span (halfwords, exclusive end). See
+  * gpu_depth24_rgb_limit — declared early so gpu_reset_state can clear it. */
+@@ -3151,8 +3166,18 @@ static void gp0_commit_cpu_to_vram(void) {
+     for (uint32_t row = 0; row < vram_write_h; row++)
+         for (uint32_t col = 0; col < vram_write_w; col++)
+             vram_write_pixels[row * vram_write_w + col] =
+-                vram[((vram_write_y + row) & 511u) * 1024u +
++                vram[((vram_write_y + row) & gpu_command_y_mask()) * 1024u +
+                      ((vram_write_x + col) & 1023u)];
++#ifdef PSX_VRAM_2MB
++    if (vram_write_y + vram_write_h > gpu_command_height()) {
++        unsigned first = gpu_command_height() - vram_write_y;
++        gr_vram_transfer_in(vram_write_x, vram_write_y,
++                            vram_write_w, (int)first, vram_write_pixels);
++        gr_vram_transfer_in(vram_write_x, 0, vram_write_w,
++                            vram_write_h - (int)first,
++                            vram_write_pixels + first * vram_write_w);
++    } else
++#endif
+     gr_vram_transfer_in(vram_write_x, vram_write_y,
+                         vram_write_w, vram_write_h, vram_write_pixels);
+     depth24_note_upload(vram_write_x, vram_write_w);
+@@ -3326,7 +3351,7 @@ static void split_trace_note_draw_area(void) {
+         return;
+     if ((di.width & 1u) != 0)
+         return;
+-    if (di.display_x + di.width > 1024u || di.display_y + di.height > 512u)
++    if (di.display_x + di.width > 1024u || di.display_y + di.height > gpu_command_height())
+         return;
+     if (draw_area_right <= draw_area_left || draw_area_bottom <= draw_area_top)
+         return;
+@@ -3564,6 +3589,9 @@ static void gpu_reset_state(int clear_vram) {
+     /* Reset all state to power-on defaults */
+     texpage_x = 0;
+     texpage_y = 0;
++#ifdef PSX_VRAM_2MB
++    s_upper_vram_enabled = 0;
++#endif
+     semi_transparency = 0;
+     texpage_colors = 0;
+     dither_enabled = 0;
+@@ -3739,7 +3767,7 @@ uint32_t gpu_read_gpuread(void) {
+     uint32_t value = 0;
+     for (int i = 0; i < 2; i++) {
+         uint16_t rx = (vram_read_x + vram_read_col) % 1024;
+-        uint16_t ry = (vram_read_y + vram_read_row) % 512;
++        uint16_t ry = (vram_read_y + vram_read_row) % gpu_command_height();
+         value |= (uint32_t)gr_vram_read((int)rx, (int)ry) << (i * 16);
+ 
+         if (++vram_read_col == vram_read_w) {
+@@ -3935,7 +3963,7 @@ const uint16_t* gpu_get_vram(void) {
+ }
+ 
+ static uint8_t gpu_vram_byte(uint32_t byte_x, uint32_t y) {
+-    uint16_t hw = vram[((y & 511u) * 1024u) + ((byte_x >> 1) & 1023u)];
++    uint16_t hw = vram[((y & gpu_command_y_mask()) * 1024u) + ((byte_x >> 1) & 1023u)];
+     return (byte_x & 1u) ? (uint8_t)(hw >> 8) : (uint8_t)hw;
+ }
+ 
+@@ -4048,7 +4076,7 @@ void gpu_display_pixel_rgb(const GpuDisplayInfo* di, uint32_t x, uint32_t y,
+                            uint8_t* r, uint8_t* g, uint8_t* b) {
+     if (di->depth24) {
+         uint32_t byte_x = ((di->display_x & 1023u) * 2u) + x * 3u;
+-        uint32_t vy = (di->display_y + y) & 511u;
++        uint32_t vy = (di->display_y + y) & gpu_command_y_mask();
+         /* No horizontal wrap for 24-bit DAC scanout: bytes past the 2048-byte
+          * VRAM row are blank on hardware / accurate emulators, not sheared
+          * from X=0. Wrapping here produced a flickering right-edge strip. */
+@@ -4063,7 +4091,7 @@ void gpu_display_pixel_rgb(const GpuDisplayInfo* di, uint32_t x, uint32_t y,
+     }
+ 
+     uint32_t vx = (di->display_x + x) & 1023u;
+-    uint32_t vy = (di->display_y + y) & 511u;
++    uint32_t vy = (di->display_y + y) & gpu_command_y_mask();
+     gpu_rgb555_to_rgb888(vram[vy * 1024u + vx], r, g, b);
+ }
+ 
+@@ -4085,7 +4113,7 @@ uint32_t gpu_display_pixel_argb(const GpuDisplayInfo* di, uint32_t x, uint32_t y
+  * same byte-order shifts as gpu_vram_byte. */
+ void gpu_depth24_present_row(const GpuDisplayInfo* di, uint32_t y, uint32_t* out,
+                              uint32_t count) {
+-    uint32_t vy = (di->display_y + y) & 511u;
++    uint32_t vy = (di->display_y + y) & gpu_command_y_mask();
+     uint32_t base_byte_x = (di->display_x & 1023u) * 2u;
+     const uint16_t* row = vram + (size_t)vy * 1024u;
+     uint32_t valid = 0u;
+@@ -4499,7 +4527,7 @@ static void raster_pixel(int32_t x, int32_t y, uint16_t color) {
+     if (x < (int32_t)draw_area_left || x > (int32_t)draw_area_right) return;
+     if (y < (int32_t)draw_area_top  || y > (int32_t)draw_area_bottom) return;
+     uint32_t vx = (uint32_t)x & 1023u;
+-    uint32_t vy = (uint32_t)y & 511u;
++    uint32_t vy = (uint32_t)y & gpu_command_y_mask();
+     uint32_t idx = vy * 1024 + vx;
+     if (check_mask_bit && (vram[idx] & 0x8000u)) return;
+     vram[idx] = color | (set_mask_bit ? 0x8000u : 0u);
+@@ -4894,7 +4922,7 @@ static void gp0_exec_shaded_quad(void) {
+ /* Helper: build texpage word from GPU state for SW renderer.
+  * Format: bits 0-3 = X base, bit 4 = Y base, bits 5-6 = semi-trans, bits 7-8 = color depth */
+ static uint16_t current_texpage(void) {
+-    return (uint16_t)(texpage_x | (texpage_y << 4) |
++    return (uint16_t)(texpage_x | ((texpage_y & 1u) << 4) | ((texpage_y & 2u) << 10) |
+                       (semi_transparency << 5) | (texpage_colors << 7));
+ }
+ 
+@@ -4908,7 +4936,11 @@ static uint16_t current_texpage(void) {
+  * disable) only latches when GP1(09h) allowed it, which polys can't grant. */
+ static void set_tpage_from_poly(uint16_t tpage_word) {
+     texpage_x         = tpage_word & 0xF;
+-    texpage_y         = (tpage_word >> 4) & 1;
++    texpage_y         = ((tpage_word >> 4) & 1u) |
++                         ((tpage_word & gpu_tpage_mask() & 0x800u) >> 10);
++#ifdef PSX_VRAM_2MB
++    if (s_upper_vram_enabled) texture_disable = (texpage_y >> 1) & 1u;
++#endif
+     semi_transparency = (tpage_word >> 5) & 3;
+     texpage_colors    = (tpage_word >> 7) & 3;
+ }
+@@ -4952,11 +4984,11 @@ static int native_wide_projective_draw(void) {
+     const uint16_t tpage=gp0_cmd_buf[2+stride]>>16;
+     set_tpage_from_poly(tpage);
+     const int semi=(op&2u)?(int)semi_transparency:-1;
+-    gl_renderer_draw_projected_triangle(vertices,tpage&0x1ff,
++    gl_renderer_draw_projected_triangle(vertices,tpage&gpu_tpage_mask(),
+         (clut&63)*16,(clut>>6)&511,op&1u,semi,s_texture_correction_enabled);
+     if (n==4) {
+         const PSXProjectedVertex second[3]={vertices[2],vertices[1],vertices[3]};
+-        gl_renderer_draw_projected_triangle(second,tpage&0x1ff,
++        gl_renderer_draw_projected_triangle(second,tpage&gpu_tpage_mask(),
+             (clut&63)*16,(clut>>6)&511,op&1u,semi,s_texture_correction_enabled);
+     }
+     return 1;
+@@ -4982,7 +5014,7 @@ static void gp0_exec_textured_tri(void) {
+     uint16_t clut_y = (clut >> 6) & 0x1FF;
+     /* Texpage from word 4 bits 16-31 */
+     uint16_t tpage_word = (uint16_t)(gp0_cmd_buf[4] >> 16);
+-    uint16_t tpage = tpage_word & 0x1FF;
++    uint16_t tpage = tpage_word & gpu_tpage_mask();
+     set_tpage_from_poly(tpage_word);   /* latches even for size-rejected polys */
+     if (gpu_triangle_rejected(vx, vy, 0, 1, 2)) return;
+     ws_auto_ui_transform_part(vx, 3);
+@@ -5025,7 +5057,7 @@ static void gp0_exec_textured_quad(void) {
+     uint16_t clut_x = (clut & 0x3F) * 16;
+     uint16_t clut_y = (clut >> 6) & 0x1FF;
+     uint16_t tpage_word = (uint16_t)(gp0_cmd_buf[4] >> 16);
+-    uint16_t tpage = tpage_word & 0x1FF;
++    uint16_t tpage = tpage_word & gpu_tpage_mask();
+     set_tpage_from_poly(tpage_word);   /* latches even for size-rejected polys */
+     int rej_a = gpu_triangle_rejected(vx, vy, 0, 1, 2);
+     int rej_b = gpu_triangle_rejected(vx, vy, 2, 1, 3);
+@@ -5130,7 +5162,7 @@ static void gp0_exec_shaded_textured_tri(void) {
+     uint16_t clut_x = (clut & 0x3F) * 16;
+     uint16_t clut_y = (clut >> 6) & 0x1FF;
+     uint16_t tpage_word = (uint16_t)(gp0_cmd_buf[5] >> 16);
+-    uint16_t tpage = tpage_word & 0x1FF;
++    uint16_t tpage = tpage_word & gpu_tpage_mask();
+     set_tpage_from_poly(tpage_word);   /* latches even for size-rejected polys */
+     if (gpu_triangle_rejected(vx, vy, 0, 1, 2)) return;
+     ws_auto_ui_transform_part(vx, 3);
+@@ -5199,7 +5231,7 @@ static void gp0_exec_shaded_textured_quad(void) {
+     uint16_t clut_x = (clut & 0x3F) * 16;
+     uint16_t clut_y = (clut >> 6) & 0x1FF;
+     uint16_t tpage_word = (uint16_t)(gp0_cmd_buf[5] >> 16);
+-    uint16_t tpage = tpage_word & 0x1FF;
++    uint16_t tpage = tpage_word & gpu_tpage_mask();
+     set_tpage_from_poly(tpage_word);   /* latches even for size-rejected polys */
+     int rej_a = gpu_triangle_rejected(vx, vy, 0, 1, 2);
+     int rej_b = gpu_triangle_rejected(vx, vy, 2, 1, 3);
+@@ -5540,13 +5572,20 @@ static void gp0_exec_fill_rect(void) {
+     uint16_t color16 = rgb888_to_rgb555(color24);
+ 
+     uint32_t dst_x = gp0_cmd_buf[1] & 0x3F0u;          /* X masked to 16-pixel alignment */
+-    uint32_t dst_y = (gp0_cmd_buf[1] >> 16) & 0x1FFu;
++    uint32_t dst_y = (gp0_cmd_buf[1] >> 16) & gpu_command_y_mask();
+     uint32_t width = ((gp0_cmd_buf[2] & 0x3FFu) + 0xFu) & ~0xFu;  /* round up to 16 */
+-    uint32_t height = (gp0_cmd_buf[2] >> 16) & 0x1FFu;
++    uint32_t height = (gp0_cmd_buf[2] >> 16) & gpu_command_y_mask();
+ 
+     /* Fill ignores draw area, mask bits, and draw offset — writes directly to
+      * VRAM. Routed through the renderer so it also fills the hi-res
+      * supersampling mirror (no-op cost when supersampling is off). */
++#ifdef PSX_VRAM_2MB
++    if (dst_y + height > gpu_command_height()) {
++        unsigned first = gpu_command_height() - dst_y;
++        gr_fill_rect((int)dst_x, (int)dst_y, (int)width, (int)first, color16);
++        gr_fill_rect((int)dst_x, 0, (int)width, (int)(height-first), color16);
++    } else
++#endif
+     gr_fill_rect((int)dst_x, (int)dst_y, (int)width, (int)height, color16);
+     gpu_timeline_note(GTL_FILL, dst_x | (dst_y << 16), width | (height << 16));
+ 
+@@ -5573,7 +5612,8 @@ static void gp0_exec_draw_mode(void) {
+      * Bit 11: texture disable (when allowed by GP1) */
+     uint32_t param = gp0_cmd_buf[0] & 0x00FFFFFFu;
+     texpage_x         = param & 0xF;
+-    texpage_y         = (param >> 4) & 1;
++    texpage_y         = ((param >> 4) & 1u) |
++                         ((param & gpu_tpage_mask() & 0x800u) >> 10);
+     semi_transparency = (param >> 5) & 3;
+     texpage_colors    = (param >> 7) & 3;
+     dither_enabled    = (param >> 9) & 1;
+@@ -5592,6 +5632,11 @@ static void gp0_exec_texture_window(void) {
+     gr_set_texture_window(texture_window_value);
+ }
+ 
++static void gpu_sync_draw_area(void) {
++    unsigned limit = PSX_VRAM_HEIGHT == 512 ? 1023u : gpu_command_y_mask();
++    gr_set_draw_area((int)draw_area_left, (int)(draw_area_top > limit ? limit : draw_area_top),
++                     (int)draw_area_right, (int)(draw_area_bottom > limit ? limit : draw_area_bottom));
++}
+ static void gp0_exec_draw_area_tl(void) {
+     /* 0xE3 — Set Drawing Area Top-Left
+      * Bits 0-9: X
+@@ -5600,8 +5645,7 @@ static void gp0_exec_draw_area_tl(void) {
+     draw_area_left = param & 0x3FF;
+     draw_area_top  = (param >> 10) & 0x3FF;
+     split_trace_note_draw_area();
+-    gr_set_draw_area((int)draw_area_left, (int)draw_area_top,
+-                     (int)draw_area_right, (int)draw_area_bottom);
++    gpu_sync_draw_area();
+     ws_nw_sync_target();  /* back buffer (draw_area_left) → wide mirror surface */
+     gpu_timeline_note(GTL_DRAW_AREA, draw_area_left, draw_area_top);
+ }
+@@ -5614,8 +5658,7 @@ static void gp0_exec_draw_area_br(void) {
+     draw_area_right  = param & 0x3FF;
+     draw_area_bottom = (param >> 10) & 0x3FF;
+     split_trace_note_draw_area();
+-    gr_set_draw_area((int)draw_area_left, (int)draw_area_top,
+-                     (int)draw_area_right, (int)draw_area_bottom);
++    gpu_sync_draw_area();
+     ws_nw_sync_target();  /* back buffer (draw_area_left) → wide mirror surface */
+ }
+ 
+@@ -5705,13 +5748,13 @@ static void gp0_exec_cpu_to_vram(void) {
+      * Word 2: dimensions (W bits 0-9, H bits 16-24)
+      * Followed by pixel data words */
+     vram_write_x = gp0_cmd_buf[1] & 0x3FFu;
+-    vram_write_y = (gp0_cmd_buf[1] >> 16) & 0x1FFu;
++    vram_write_y = (gp0_cmd_buf[1] >> 16) & gpu_command_y_mask();
+ 
+     uint32_t w = gp0_cmd_buf[2] & 0x3FFu;
+-    uint32_t h = (gp0_cmd_buf[2] >> 16) & 0x1FFu;
++    uint32_t h = (gp0_cmd_buf[2] >> 16) & gpu_command_y_mask();
+     /* 0 means max dimension */
+     vram_write_w = (w == 0) ? 0x400 : (uint16_t)w;
+-    vram_write_h = (h == 0) ? 0x200 : (uint16_t)h;
++    vram_write_h = (h == 0) ? (uint16_t)gpu_command_height() : (uint16_t)h;
+     gr_vram_upload_begin(vram_write_x, vram_write_y, vram_write_w, vram_write_h);
+ 
+     /* A full history retains old uploads; later transfers must not append
+@@ -5802,12 +5845,12 @@ static void gp0_exec_vram_to_cpu(void) {
+      * Word 2: dimensions
+      * After this, data is read via GPUREAD */
+     vram_read_x = gp0_cmd_buf[1] & 0x3FFu;
+-    vram_read_y = (gp0_cmd_buf[1] >> 16) & 0x1FFu;
++    vram_read_y = (gp0_cmd_buf[1] >> 16) & gpu_command_y_mask();
+ 
+     uint32_t w = gp0_cmd_buf[2] & 0x3FFu;
+-    uint32_t h = (gp0_cmd_buf[2] >> 16) & 0x1FFu;
++    uint32_t h = (gp0_cmd_buf[2] >> 16) & gpu_command_y_mask();
+     vram_read_w = (w == 0) ? 0x400 : (uint16_t)w;
+-    vram_read_h = (h == 0) ? 0x200 : (uint16_t)h;
++    vram_read_h = (h == 0) ? (uint16_t)gpu_command_height() : (uint16_t)h;
+ 
+     /* Record for debug */
+     {
+@@ -6827,14 +6870,27 @@ static void gp0_dispatch_command(uint8_t opcode) {
+         case 0x9C: case 0x9D: case 0x9E: case 0x9F: {
+             /* Word 1: source coords, Word 2: dest coords, Word 3: dimensions */
+             int src_x = gp0_cmd_buf[1] & 0x3FF;
+-            int src_y = (gp0_cmd_buf[1] >> 16) & 0x1FF;
++            int src_y = (gp0_cmd_buf[1] >> 16) & gpu_command_y_mask();
+             int dst_x = gp0_cmd_buf[2] & 0x3FF;
+-            int dst_y = (gp0_cmd_buf[2] >> 16) & 0x1FF;
++            int dst_y = (gp0_cmd_buf[2] >> 16) & gpu_command_y_mask();
+             int w = gp0_cmd_buf[3] & 0x3FF;
+-            int h = (gp0_cmd_buf[3] >> 16) & 0x1FF;
++            int h = (gp0_cmd_buf[3] >> 16) & gpu_command_y_mask();
+             if (w == 0) w = 0x400;
+-            if (h == 0) h = 0x200;
++            if (h == 0) h = (int)gpu_command_height();
++#ifdef PSX_VRAM_2MB
++            int bank_h = (int)gpu_command_height();
++            while (h > 0) {
++                int n = h;
++                if (n > bank_h-src_y) n = bank_h-src_y;
++                if (n > bank_h-dst_y) n = bank_h-dst_y;
++                gr_copy_rect(src_x, src_y, dst_x, dst_y, w, n);
++                src_y = (src_y+n) & (bank_h-1);
++                dst_y = (dst_y+n) & (bank_h-1);
++                h -= n;
++            }
++#else
+             gr_copy_rect(src_x, src_y, dst_x, dst_y, w, h);
++#endif
+             break;
+         }
+ 
+@@ -6901,7 +6957,7 @@ void gpu_get_draw_area(GpuDrawArea* out) {
+ }
+ 
+ uint16_t gpu_vram_peek(int x, int y) {
+-    if (x < 0 || x >= 1024 || y < 0 || y >= 512) return 0;
++    if (x < 0 || x >= 1024 || y < 0 || y >= PSX_VRAM_HEIGHT) return 0;
+     /* Through the facade so the GL backend syncs its FBO down first. */
+     return gr_vram_read(x, y);
+ }
+@@ -6921,7 +6977,7 @@ static void gpu_write_gp0_body(uint32_t val) {
+         for (int i = 0; i < 2; i++) {
+             uint16_t pixel = (uint16_t)(val >> (i * 16));
+             uint16_t wx = (vram_write_x + vram_write_col) % 1024;
+-            uint16_t wy = (vram_write_y + vram_write_row) % 512;
++            uint16_t wy = (vram_write_y + vram_write_row) % gpu_command_height();
+ 
+             /* Respect mask bit settings. The check reads through the facade:
+              * under the GL backend GPU-drawn mask bits live in the FBO, not
+@@ -7158,7 +7214,7 @@ static void gp1_display_area_start(uint32_t val) {
+      * bits 0-9: X (in halfwords, 0-1023)
+      * bits 10-18: Y (0-511) */
+     display_area_x = val & 0x3FF;
+-    display_area_y = (val >> 10) & 0x1FF;
++    display_area_y = (val >> 10) & gpu_command_y_mask();
+     ws_note_display_base(display_area_x);  /* learn the display buffer set (native-wide) */
+     gpu_timeline_note(GTL_DISP_START, display_area_x, display_area_y);
+ }
+@@ -7265,6 +7321,20 @@ void gpu_write_gp1(uint32_t val) {
+         case 0x06: gp1_h_display_range(val); break;
+         case 0x07: gp1_v_display_range(val); break;
+         case 0x08: gp1_display_mode(val); break;
++#ifdef PSX_VRAM_2MB
++        case 0x09:
++            /* Do not reinterpret an in-flight DMA payload with a new stride. */
++            if (gp0_state == GP0_IDLE && !vram_read_active) {
++                s_upper_vram_enabled = val & 1u;
++                if (!s_upper_vram_enabled) {
++                    texpage_y &= 1u;
++                    texture_disable = 0;
++                    display_area_y &= 511u;
++                }
++                gpu_sync_draw_area();
++            }
++            break;
++#endif
+         case 0x10: case 0x11: case 0x12: case 0x13:
+         case 0x14: case 0x15: case 0x16: case 0x17:
+         case 0x18: case 0x19: case 0x1A: case 0x1B:
+@@ -7351,6 +7421,9 @@ static int gpu_snap_emit(PstW *w) {
+     WH(vram_read_col); WH(vram_read_row);
+     /* Depth24 present helpers (MotK FMV) — must resume with upload span. */
+     WU(s_d24_upload_x1); WI(s_d24_present_hold); WU(s_d24_prev_disp_h);
++#ifdef PSX_VRAM_2MB
++    WU(s_upper_vram_enabled);
++#endif
+ #undef WU
+ #undef WI
+ #undef WH
+@@ -7384,6 +7457,10 @@ static int gpu_snap_parse(PstR *r) {
+     RI(vram_read_active); RH(vram_read_x); RH(vram_read_y); RH(vram_read_w); RH(vram_read_h);
+     RH(vram_read_col); RH(vram_read_row);
+     RU(s_d24_upload_x1); RI(s_d24_present_hold); RU(s_d24_prev_disp_h);
++#ifdef PSX_VRAM_2MB
++    RU(s_upper_vram_enabled);
++    s_upper_vram_enabled &= 1u;
++#endif
+ #undef RU
+ #undef RI
+ #undef RH
+@@ -7458,8 +7535,7 @@ int gpu_snapshot_read(const uint8_t *p, uint32_t len) {
+     ws_repeat_rect_tag_clear(ws_repeat_rect_tags);
+     /* Sync renderer clip/scissor to restored GP0(E3/E4); vars alone leave GL
+      * on a stale draw area after savestate load. */
+-    gr_set_draw_area((int)draw_area_left, (int)draw_area_top,
+-                     (int)draw_area_right, (int)draw_area_bottom);
++    gpu_sync_draw_area();
+     ws_nw_sync_target();
+     return 1;
+ }
+@@ -7502,8 +7578,7 @@ void gpu_pass_checkpoint_restore(void) {
+     g_doff_cnt_this = s_pass_doff_cnt;
+     split_trace_this = s_pass_split_this;
+     gr_set_texture_window(texture_window_value);
+-    gr_set_draw_area((int)draw_area_left, (int)draw_area_top,
+-                     (int)draw_area_right, (int)draw_area_bottom);
++    gpu_sync_draw_area();
+     gr_set_draw_offset(draw_offset_x, draw_offset_y);
+     gr_set_mask_bits((int)set_mask_bit, (int)check_mask_bit);
+     ws_nw_sync_target();
+diff --git a/runtime/src/gpu_gl_renderer.c b/runtime/src/gpu_gl_renderer.c
+index e9c56be..0617573 100644
+--- a/runtime/src/gpu_gl_renderer.c
++++ b/runtime/src/gpu_gl_renderer.c
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ /* gpu_gl_renderer.c — hardware OpenGL renderer backend.
+  *
+  * ARCHITECTURE (v2 — GPU-authoritative VRAM)
+@@ -149,7 +150,7 @@
+ #endif
+ 
+ #define VRAM_W 1024
+-#define VRAM_H 512
++#define VRAM_H PSX_VRAM_HEIGHT
+ /* GL_MAX_INTERNAL_SCALE (the compile-time ceiling) lives in gpu_render.h; the
+  * effective scale is clamped to the driver and memory limits at init. */
+ #ifndef PSXGL_MAX_RENDERBUFFER_SIZE
+@@ -1299,7 +1300,7 @@ static const char *GEO_VS =
+     "    float l = u_xcenter - h, r = u_xcenter + h;\n"
+     "    if (xb < l) xb = l + (xb-l)*s; else if (xb > r) xb = r + (xb-r)*s;\n"
+     "  } else xb = (xb - u_xcenter)*u_xscale + u_xcenter;\n"
+-    "  gl_Position = vec4((xb+u_shift+u_xoff)/u_xhalf - 1.0, (a_pos.y+u_shift)/256.0 - 1.0, 0.0, 1.0); }\n";
++    "  gl_Position = vec4((xb+u_shift+u_xoff)/u_xhalf - 1.0, (a_pos.y+u_shift)/" PSX_VRAM_Y_HALF_GLSL " - 1.0, 0.0, 1.0); }\n";
+ static const char *GEO_FS =
+     "#version 330\n"
+     "noperspective in vec4 v_col; out vec4 frag;\n"
+@@ -1365,7 +1366,7 @@ static const char *TEX_VS =
+     "   * the rasterizer interpolates the smooth varying hyperbolically. With\n"
+     "   * a_q == 0 (feature off) w is exactly 1.0 and this is the old expression. */\n"
+     "  float w = (a_q > 0.0) ? (1.0 / a_q) : 1.0;\n"
+-    "  vec2 ndc = vec2((xb+u_shift+u_xoff)/u_xhalf - 1.0, (a_pos.y+u_shift)/256.0 - 1.0);\n"
++    "  vec2 ndc = vec2((xb+u_shift+u_xoff)/u_xhalf - 1.0, (a_pos.y+u_shift)/" PSX_VRAM_Y_HALF_GLSL " - 1.0);\n"
+     "  gl_Position = vec4(ndc * w, 0.0, w); }\n";
+ static const char *TEX_FS =
+     "#version 330\n"
+@@ -1389,12 +1390,12 @@ static const char *TEX_FS =
+     "uniform int u_filter;    /* 0 nearest, 1 bilinear, 2 stable */\n"
+     "uniform float u_shift;\n"
+     "int vram_at(int x, int y){\n"
+-    "  ivec2 p = ivec2(x & 1023, y & 511);\n"
++    "  ivec2 p = ivec2(x & 1023, y & " PSX_VRAM_Y_MASK_GLSL ");\n"
+     "  if (any(greaterThanEqual(p, textureSize(u_vram, 0)))) return 0;\n"
+     "  return int(texelFetch(u_vram, p, 0).r);\n"
+     "}\n"
+     "int palette_at(int x, int y){\n"
+-    "  ivec2 p = ivec2(x & 1023, y & 511);\n"
++    "  ivec2 p = ivec2(x & 1023, y & " PSX_VRAM_Y_MASK_GLSL ");\n"
+     "  if (any(greaterThanEqual(p, textureSize(u_palette, 0)))) return 0;\n"
+     "  return int(texelFetch(u_palette, p, 0).r);\n"
+     "}\n"
+@@ -1534,7 +1535,7 @@ static const char *BLIT_VS =
+     "layout(location=0) in vec2 a_pos;   /* native VRAM px */\n"
+     "uniform float u_shift;\n"
+     "void main(){\n"
+-    "  gl_Position = vec4((a_pos.x+u_shift)/512.0 - 1.0, (a_pos.y+u_shift)/256.0 - 1.0, 0.0, 1.0); }\n";
++    "  gl_Position = vec4((a_pos.x+u_shift)/512.0 - 1.0, (a_pos.y+u_shift)/" PSX_VRAM_Y_HALF_GLSL " - 1.0, 0.0, 1.0); }\n";
+ /* The same blit into the windowed high-resolution surface: its viewport is the
+  * window (W*S px), so x is translated by u_xoff and clipped at u_xhalf like
+  * the native-wide passes. A separate program keeps BLIT_VS (the canonical
+@@ -1546,7 +1547,7 @@ static const char *BLIT_VS_HI =
+     "uniform float u_xoff;\n"
+     "uniform float u_xhalf;\n"
+     "void main(){\n"
+-    "  gl_Position = vec4((a_pos.x+u_shift+u_xoff)/u_xhalf - 1.0, (a_pos.y+u_shift)/256.0 - 1.0, 0.0, 1.0); }\n";
++    "  gl_Position = vec4((a_pos.x+u_shift+u_xoff)/u_xhalf - 1.0, (a_pos.y+u_shift)/" PSX_VRAM_Y_HALF_GLSL " - 1.0, 0.0, 1.0); }\n";
+ static const char *BLIT_FS =
+     "#version 330\n"
+     "out vec4 frag;\n"
+@@ -3505,7 +3506,7 @@ static void gpu_textured_triangle(const int *xs, const int *ys,
+     }
+     s_scene_prims_tex++;
+     int base_x = (texpage & 0xF) * 64;
+-    int base_y = ((texpage >> 4) & 1) * 256;
++    int base_y = psx_vram_tpage_y(texpage);
+     int depth  = (texpage >> 7) & 3; if (depth > 2) depth = 2;
+ 
+     flush_cpu_upload();   /* if a CPU->VRAM upload is pending it flushes the batch first */
+@@ -4148,7 +4149,7 @@ static int depth24_is_fb_transfer(int x, int y, int w, int h) {
+     /* Must target the CRTC scanout band (halfword coords). */
+     {
+         int dx = (int)(di.display_x & 1023u);
+-        int dy = (int)(di.display_y & 511u);
++        int dy = (int)(di.display_y & (PSX_VRAM_HEIGHT - 1u));
+         int x0 = x & (VRAM_W - 1), y0 = y & (VRAM_H - 1);
+         if (x0 + w <= dx || x0 >= dx + fb_w || y0 + h <= dy || y0 >= dy + fb_h)
+             return 0;
+@@ -4173,7 +4174,7 @@ static void depth24_mark_scanout_band(void) {
+     if (fb_w < 8) fb_w = 8;
+     if (fb_h < 1) fb_h = 1;
+     x0 = (int)(di.display_x & 1023u);
+-    y0 = (int)(di.display_y & 511u);
++    y0 = (int)(di.display_y & (PSX_VRAM_HEIGHT - 1u));
+     x1 = x0 + fb_w - 1;
+     y1 = y0 + fb_h - 1;
+     if (x1 > VRAM_W - 1) x1 = VRAM_W - 1;
+diff --git a/runtime/src/gpu_hd_textures.cpp b/runtime/src/gpu_hd_textures.cpp
+index 190b70a..59e6dcb 100644
+--- a/runtime/src/gpu_hd_textures.cpp
++++ b/runtime/src/gpu_hd_textures.cpp
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ #include "gpu_hd_textures.h"
+ #include "gpu_gl_renderer.h"
+ #include "hd_texture_pack.h"
+@@ -50,7 +51,7 @@ int window_coord(int value, int mask, int offset) {
+ }
+ bool make_query(uint16_t texpage, uint16_t cx, uint16_t cy, const int limits[4],
+                 uint32_t window, HdTextureDrawQuery& query) {
+-    if (!native_vram || !limits || ((texpage >> 7) & 3u) == 3u) return false;
++    if ((PSX_VRAM_HEIGHT > 512 && (texpage & 0x800u)) || !native_vram || !limits || ((texpage >> 7) & 3u) == 3u) return false;
+     if (limits[0] < 0 || limits[1] < 0 || limits[2] > 255 || limits[3] > 255 ||
+         limits[0] > limits[2] || limits[1] > limits[3]) return false;
+     int first[2] = {255,255}, last[2] = {0,0};
+@@ -190,6 +191,10 @@ extern "C" void gpu_hd_textures_reset_tracking(void) {
+ }
+ extern "C" void gpu_hd_textures_invalidate(int x, int y, int width, int height) {
+     if (!session || width < 1 || height < 1) return;
++#ifdef PSX_VRAM_2MB
++    if (y >= 512 && y + height <= 1024) return;
++    if (y < 0 || y + height > 512) { gpu_hd_textures_reset_tracking(); return; }
++#endif
+     if (width > 1024 || height > 512) { gpu_hd_textures_reset_tracking(); return; }
+     hd_texture_pack_invalidate(session->beetle, x & 1023, y & 511, width, height);
+     duck_texture_pack_invalidate(session->duck, x & 1023, y & 511, width, height);
+@@ -197,6 +202,10 @@ extern "C" void gpu_hd_textures_invalidate(int x, int y, int width, int height)
+ extern "C" void gpu_hd_textures_track_upload(int x, int y, int width, int height,
+                                              const uint16_t* words) {
+     if (!session || !native_vram || !words || width < 1 || width > 1024 || height < 1 || height > 512) return;
++    #ifdef PSX_VRAM_2MB
++    if (y >= 512 && y + height <= 1024) return;
++    if (y < 0 || y + height > 512) { gpu_hd_textures_reset_tracking(); return; }
++#endif
+     if (width == 1024 && height == 512) { gpu_hd_textures_reset_tracking(); return; }
+     /* gpu.c's A0 staging already contains post-mask words. Read the canonical
+      * mirror here also for host-initiated transfers which use raw input. */
+diff --git a/runtime/src/gpu_sw_renderer.c b/runtime/src/gpu_sw_renderer.c
+index a00a5e5..61f0a65 100644
+--- a/runtime/src/gpu_sw_renderer.c
++++ b/runtime/src/gpu_sw_renderer.c
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ /*
+  * gpu_sw_renderer.c — PS1 software rasterizer
+  *
+@@ -39,7 +40,7 @@
+ /* ------------------------------------------------------------------ */
+ 
+ #define VRAM_WIDTH  1024
+-#define VRAM_HEIGHT 512
++#define VRAM_HEIGHT PSX_VRAM_HEIGHT
+ 
+ /* ------------------------------------------------------------------ */
+ /* State                                                              */
+@@ -344,7 +345,7 @@ static uint16_t texel_fetch(int u, int v, uint16_t texpage,
+     }
+ 
+     int tpx = (texpage & 0xF) * 64;
+-    int tpy = ((texpage >> 4) & 1) * 256;
++    int tpy = psx_vram_tpage_y(texpage);
+     int depth = (texpage >> 7) & 3;
+ 
+     switch (depth) {
+diff --git a/runtime/src/gpu_vk_renderer.c b/runtime/src/gpu_vk_renderer.c
+index 760b52f..2ac5bca 100644
+--- a/runtime/src/gpu_vk_renderer.c
++++ b/runtime/src/gpu_vk_renderer.c
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ /* gpu_vk_renderer.c — hardware Vulkan renderer backend.  See gpu_vk_renderer.h.
+  *
+  * GPU-authoritative VRAM (mirrors the GL backend's model): the canonical copy of
+@@ -62,7 +63,7 @@ const GpuRenderBackend *vk_backend_get(void) { return 0; }
+                                *            spv_pack_comp, spv_blit_vert/frag */
+ 
+ #define VRAM_W 1024
+-#define VRAM_H 512
++#define VRAM_H PSX_VRAM_HEIGHT
+ 
+ static int s_aspect_num = 4, s_aspect_den = 3;
+ 
+@@ -2631,10 +2632,14 @@ static void vkb_set_draw_offset(int x, int y) { s_off_x = x; s_off_y = y; }
+ static void vkb_fill_rect(int x, int y, int w, int h, uint16_t color) {
+     sw_fill_rect(x, y, w, h, color);
+     if (!s_ctx_ok) return;
++#ifdef PSX_VRAM_2MB
++    up_add_transfer(x, y, w, h);
++#else
+     if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; }
+     if (x + w > VRAM_W) w = VRAM_W - x; if (y + h > VRAM_H) h = VRAM_H - y;
+     if (w <= 0 || h <= 0) return;
+     up_add(x, y, x + w - 1, y + h - 1);
++#endif
+ }
+ 
+ /* Same policy as GL: skip framebuffer-sized depth24 (RGB888) transfers only;
+@@ -2655,7 +2660,7 @@ static int depth24_is_fb_transfer(int x, int y, int w, int h) {
+     if (w <= 256 && h <= 256) return 0;
+     {
+         int dx = (int)(di.display_x & 1023u);
+-        int dy = (int)(di.display_y & 511u);
++        int dy = (int)(di.display_y & (PSX_VRAM_HEIGHT - 1u));
+         int x0 = x & (VRAM_W - 1), y0 = y & (VRAM_H - 1);
+         if (x0 + w <= dx || x0 >= dx + fb_w || y0 + h <= dy || y0 >= dy + fb_h)
+             return 0;
+@@ -2675,7 +2680,7 @@ static void depth24_mark_scanout_band(void) {
+     if (fb_w < 8) fb_w = 8;
+     if (fb_h < 1) fb_h = 1;
+     x0 = (int)(di.display_x & 1023u);
+-    y0 = (int)(di.display_y & 511u);
++    y0 = (int)(di.display_y & (PSX_VRAM_HEIGHT - 1u));
+     x1 = x0 + fb_w - 1;
+     y1 = y0 + fb_h - 1;
+     if (x1 > VRAM_W - 1) x1 = VRAM_W - 1;
+@@ -3231,7 +3236,7 @@ static void gpu_textured_triangle(const int *xs, const int *ys, const int *us, c
+         lim = lim_buf;
+     }
+     int base_x = (texpage & 0xF) * 64;
+-    int base_y = ((texpage >> 4) & 1) * 256;
++    int base_y = psx_vram_tpage_y(texpage);
+     int depth  = (texpage >> 7) & 3; if (depth > 2) depth = 2;
+ 
+     flush_geometry();   /* drain untextured (PS1 order) */
+diff --git a/runtime/src/netplay_state_digest.c b/runtime/src/netplay_state_digest.c
+index 7a60e1d..7d7a678 100644
+--- a/runtime/src/netplay_state_digest.c
++++ b/runtime/src/netplay_state_digest.c
+@@ -1,3 +1,4 @@
++#include "gpu_vram_geometry.h"
+ #include "netplay_state_digest.h"
+ #include "cdrom.h"
+ #include "crc32.h"
+@@ -96,7 +97,7 @@ uint32_t netplay_av_digest(void)
+         crc = crc32_update(crc, gbuf, gn);
+     }
+     if (vram)
+-        crc = crc32_update(crc, (const uint8_t *)vram, 1024u * 512u * 2u);
++        crc = crc32_update(crc, (const uint8_t *)vram, PSX_VRAM_BYTES);
+     return crc ^ 0xFFFFFFFFu;
+ }
+ 
+diff --git a/runtime/tests/test_wcw_2mb_vram.py b/runtime/tests/test_wcw_2mb_vram.py
+new file mode 100644
+index 0000000..a2c1b02
+--- /dev/null
++++ b/runtime/tests/test_wcw_2mb_vram.py
+@@ -0,0 +1,126 @@
++#!/usr/bin/env python3
++"""Exercise actual GP0/GP1 decoder + software rasterizer in both geometries."""
++import pathlib, re, subprocess, tempfile, sys
++from test_gpu_gp0_history_guard import ROOT, STUBS_C, GPU_C, GPU_TIMELINE_C, default_cc
++
++DRIVER = r'''
++#include "gpu.h"
++#include "gpu_vram_geometry.h"
++#include "gpu_vram_dirty.h"
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++uint32_t gpu_snapshot_bytes(void);
++void gpu_snapshot_write(uint8_t *);
++int gpu_snapshot_read(const uint8_t *, uint32_t);
++uint32_t gpu_get_vram_bytes(void);
++
++#define CHECK(c) do { if (!(c)) { fprintf(stderr,"FAIL line %d: %s\n",__LINE__,#c); return 1; } } while(0)
++static void upload(unsigned x,unsigned y,unsigned h,uint32_t pixels) {
++    gpu_write_gp0(0xa0000000);
++    gpu_write_gp0(x|(y<<16));
++    gpu_write_gp0(1|(h<<16));
++    gpu_write_gp0(pixels);
++}
++static uint32_t read2(unsigned x,unsigned y,unsigned h) {
++    gpu_write_gp0(0xc0000000);
++    gpu_write_gp0(x|(y<<16));
++    gpu_write_gp0(1|(h<<16));
++    return gpu_read_gpuread();
++}
++static void sprite(unsigned x, unsigned y) {
++    gpu_write_gp0(0x65000000);
++    gpu_write_gp0(x|(y<<16));
++    gpu_write_gp0(0);
++    gpu_write_gp0(0x00010001);
++}
++int main(void) {
++    gpu_init();
++    CHECK(gpu_get_vram_bytes()==PSX_VRAM_BYTES);
++    upload(0,0,1,0x001f);
++    upload(0,512,1,0x03e0); /* before enable: wraps to row zero */
++    CHECK(gpu_vram_peek(0,0)==0x03e0);
++    upload(1,511,2,0x22221111);
++    CHECK(gpu_vram_peek(1,511)==0x1111 && gpu_vram_peek(1,0)==0x2222);
++#ifdef PSX_VRAM_2MB
++    CHECK(gpu_vram_peek(0,512)==0);
++    CHECK(gpu_vram_peek(1,512)==0);
++    gpu_write_gp1(0x09000001);
++    gpu_vram_dirty_set_tracking(1); gpu_vram_dirty_clear();
++    upload(0,512,1,0x7c00);
++    CHECK(gpu_vram_peek(0,0)==0x03e0);
++    CHECK(gpu_vram_peek(0,512)==0x7c00);
++    CHECK(read2(0,512,1)==0x7c00);
++    CHECK(gpu_vram_dirty_mask()[8]&1u);
++    upload(1,1023,2,0x44443333);
++    CHECK(read2(1,1023,2)==0x44443333);
++    gpu_write_gp0(0x80000000);
++    gpu_write_gp0(512u<<16);
++    gpu_write_gp0((768u<<16)|64);
++    gpu_write_gp0(0x00010001);
++    CHECK(gpu_vram_peek(64,768)==0x7c00);
++    gpu_write_gp0(0xe3000000);
++    gpu_write_gp0(0xe407ffff);
++    gpu_write_gp0(0xe1000900); /* direct colour, upper texture page at y=512 */
++    sprite(16,16);
++    CHECK(gpu_vram_peek(16,16)==0x7c00);
++    gpu_write_gp0(0xe1000100);
++    sprite(17,16);
++    CHECK(gpu_vram_peek(17,16)==0x03e0);
++    uint32_t n=gpu_snapshot_bytes(); uint8_t *s=malloc(n);
++    CHECK(s); gpu_snapshot_write(s);
++    gpu_write_gp1(0x09000000);
++    CHECK(read2(0,512,1)==0x03e0);
++    CHECK(gpu_snapshot_read(s,n)); free(s);
++    CHECK(read2(0,512,1)==0x7c00);
++    gpu_write_gp1(0x09000000);
++    CHECK(gpu_vram_peek(0,512)==0x7c00); /* disabling access does not erase bank */
++#else
++    CHECK(gpu_vram_peek(0,512)==0);
++#endif
++    printf("PASS: %u-byte GPU VRAM, transfer/wrap",gpu_get_vram_bytes());
++#ifdef PSX_VRAM_2MB
++    printf(", upper page sampled by real software rasterizer, dirty tracking, snapshot mode");
++#endif
++    puts("");
++    return 0;
++}
++'''
++# Reuse the existing GP0 test platform stubs, but connect renderer calls to the
++# real software backend and mark real dirty rows instead of simulating VRAM.
++stubs = '#include "gpu_sw_renderer.h"\n' + STUBS_C
++stubs = re.sub(r'uint32_t sw_perspective_triangle_count\([^)]*\)\s*\{[^}]*\}', '', stubs)
++stubs += '\nint g_ws_bd_stretch_on = 0; int g_ws_bd_stretch_pct = 100;\n'
++stubs = re.sub(r'int g_psx_vram_dirty_tracking = 0;\n', '', stubs)
++for name in ('gpu_vram_dirty_mark_all','gpu_vram_dirty_mark_row_impl','gpu_vram_dirty_mark_rect'):
++    stubs = re.sub(r'void '+name+r'\([^)]*\)\s*\{[^}]*\}', '', stubs)
++for name, body in {
++    'gr_init':'g_vram=vram; sw_renderer_init(vram);',
++    'gr_vram_read':'return sw_vram_read(x,y);',
++    'gr_vram_transfer_in':'sw_vram_transfer_in(x,y,w,h,pixels);',
++    'gr_fill_rect':'sw_fill_rect(x,y,w,h,color);',
++    'gr_copy_rect':'sw_copy_rect(sx,sy,dx,dy,w,h);',
++    'gr_set_draw_area':'sw_set_draw_area(l,t,r,b);',
++    'gr_set_draw_offset':'sw_set_draw_offset(x,y);',
++    'gr_set_mask_bits':'sw_set_mask_bits(set,check);',
++    'gr_set_texture_window':'sw_set_texture_window(value);',
++    'gr_set_semi_transparency':'sw_set_semi_transparency(enabled,mode);',
++    'gr_set_color_modulation':'sw_set_color_modulation(r,g,b,raw);',
++    'gr_draw_textured_rect':'sw_draw_textured_rect(x,y,w,h,u,v,clut_x,clut_y,texpage);'
++}.items():
++    stubs,n=re.subn(r'((?:void|uint16_t) '+name+r'\([^)]*\)\s*)\{[^}]*\}',r'\1{'+body+'}',stubs)
++    assert n==1,name
++
++def main():
++    cc=sys.argv[1] if len(sys.argv)>1 else default_cc()
++    with tempfile.TemporaryDirectory() as d:
++        p=pathlib.Path(d); (p/'driver.c').write_text(DRIVER); (p/'stubs.c').write_text(stubs)
++        for extended in [False,True]:
++            exe=p/'test.exe'
++            cmd=[cc,'-std=c11','-O2','-ffunction-sections','-fdata-sections','-I',str(ROOT/'runtime/include')]
++            if extended: cmd+=['-DPSX_VRAM_2MB=1']
++            cmd += [str(p/'driver.c'),str(GPU_C),str(GPU_TIMELINE_C),str(p/'stubs.c'),
++                    str(ROOT/'runtime/src/gpu_sw_renderer.c'),str(ROOT/'runtime/src/gpu_vram_dirty.c'),
++                    '-Wl,--gc-sections','-lm','-o',str(exe)]
++            subprocess.run(cmd,check=True); subprocess.run([str(exe)],check=True)
++if __name__=='__main__': main()
+diff --git a/tools/embed_spirv.py b/tools/embed_spirv.py
+index d9493c0..50f1f6c 100644
+--- a/tools/embed_spirv.py
++++ b/tools/embed_spirv.py
+@@ -23,6 +23,7 @@ def main():
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--glslc", required=True)
+     ap.add_argument("--out", required=True)
++    ap.add_argument("--vram-height", type=int, choices=(512,1024), default=512)
+     ap.add_argument("shaders", nargs="+")
+     a = ap.parse_args()
+ 
+@@ -45,7 +46,7 @@ def main():
+       for sh in a.shaders:
+         name, stage = ident(sh)
+         spv = os.path.join(scratch, os.path.basename(sh) + ".spv")
+-        cmd = [a.glslc, "--target-env=vulkan1.1", "-O", sh, "-o", spv]
++        cmd = [a.glslc, "--target-env=vulkan1.1", "-O", "-DPSX_VRAM_HEIGHT=%d" % a.vram_height, sh, "-o", spv]
+         r = subprocess.run(cmd, capture_output=True, text=True)
+         if r.returncode != 0:
+             sys.stderr.write("glslc failed for %s:\n%s\n" % (sh, r.stderr))
