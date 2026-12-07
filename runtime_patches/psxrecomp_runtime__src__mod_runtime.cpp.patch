@@ -1,8 +1,45 @@
 diff --git a/runtime/src/mod_runtime.cpp b/runtime/src/mod_runtime.cpp
-index 8efa62b1..68ca89a3 100644
+index 8efa62b1..ece99d4f 100644
 --- a/runtime/src/mod_runtime.cpp
 +++ b/runtime/src/mod_runtime.cpp
-@@ -1589,6 +1589,73 @@ bool mod_runtime_prepare_resources(const std::filesystem::path& disc_path, std::
+@@ -1275,6 +1275,36 @@ bool mod_runtime_initialize(const std::filesystem::path& root,
+         if (error) *error = s.error;
+         return false;
+     }
++    // WCW heap 1.0.0 originally shipped with an exact executable hash.
++    // An installed copy can shadow the bundled update; migrate only the
++    // obsolete selection, preserving the enabled flag and all other mods.
++    if (game_id == "SLUS-01274") {
++        const std::string id = "wcw.enhancement.expanded-heap";
++        const auto packages = s.manager.packages().find(id);
++        if (packages != s.manager.packages().end()) {
++            const auto fixed = packages->second.find("1.0.1");
++            const auto sel = s.manager.selections().find(id);
++            if (fixed != packages->second.end() &&
++                fixed->second.origin == ModPackageOrigin::Bundled &&
++                sel != s.manager.selections().end() && sel->second.version == "1.0.0") {
++                if (!s.manager.select_version(id, "1.0.1", &s.error)) {
++                    if (error) *error = s.error;
++                    return false;
++                }
++                std::fprintf(stdout, "WCW: migrated expanded heap selection 1.0.0 -> 1.0.1\n");
++            }
++        }
++        if (const auto* selected = s.manager.selected_package(id)) {
++            std::fprintf(stdout, "WCW: expanded heap manifest %s (%s): %s\n",
++                selected->version.c_str(),
++                selected->origin == ModPackageOrigin::Bundled ? "bundled" : "installed",
++                selected->root.string().c_str());
++            for (const auto& target : selected->targets)
++                std::fprintf(stdout, "WCW: heap target game=%s exe_sha256=%s disc_sha256=%s\n",
++                    target.game_id.c_str(), target.exe_sha256.empty() ? "(none)" : target.exe_sha256.c_str(),
++                    target.disc_sha256.empty() ? "(none)" : target.disc_sha256.c_str());
++        }
++    }
+     /* A manifest that fails to parse used to be skipped in silence, so a mod
+      * author's typo produced a mod that simply did not exist. Name every one. */
+     for (const std::string& scan_error : s.manager.scan_errors())
+@@ -1589,6 +1619,73 @@ bool mod_runtime_prepare_resources(const std::filesystem::path& disc_path, std::
  
  bool mod_runtime_verify_session_plan_fp(std::string* error);
  
@@ -76,7 +113,7 @@ index 8efa62b1..68ca89a3 100644
  bool mod_runtime_commit(const std::filesystem::path& disc_path, std::string* error, bool save_selection) {
      RuntimeMods& s = state();
      if (!s.initialized) return true;
-@@ -1598,6 +1665,7 @@ bool mod_runtime_commit(const std::filesystem::path& disc_path, std::string* err
+@@ -1598,6 +1695,7 @@ bool mod_runtime_commit(const std::filesystem::path& disc_path, std::string* err
          s.disc_path = disc_path;
          s.disc_sha256 = std::move(digest);
      }
@@ -85,10 +122,10 @@ index 8efa62b1..68ca89a3 100644
      ModResolution plan =
          s.manager.resolve(s.game_id, s.exe_sha256, s.disc_sha256);
 diff --git a/runtime/tests/test_mod_runtime.cpp b/runtime/tests/test_mod_runtime.cpp
-index 02b069b6..1c9ba3a6 100644
+index 02b069b6..95a2e15d 100644
 --- a/runtime/tests/test_mod_runtime.cpp
 +++ b/runtime/tests/test_mod_runtime.cpp
-@@ -1421,6 +1421,75 @@ int main() {
+@@ -1421,6 +1421,82 @@ int main() {
          mod_runtime_activate_plugins();
          check(hd_root == custom.generic_u8string(), "Unicode pack root survives the complete session cycle");
      }
@@ -121,15 +158,22 @@ index 02b069b6..1c9ba3a6 100644
 +        std::copy(exe.begin(),exe.end(),iso.begin()+22*2048);
 +        const auto heap_iso = heap_root / "valid.iso";
 +        write_bytes(heap_iso,iso);
-+        write_text(heap_root / "bundled/wcw.enhancement.expanded-heap/1.0.0/manifest.toml",
++        write_text(heap_root / "bundled/wcw.enhancement.expanded-heap/1.0.1/manifest.toml",
 +            "format_version = 7\nid = \"wcw.enhancement.expanded-heap\"\n"
-+            "version = \"1.0.0\"\nname = \"WCW synthetic heap test\"\n"
++            "version = \"1.0.1\"\nname = \"WCW synthetic heap test\"\n"
 +            "[[target]]\ngame_id = \"SLUS-01274\"\n"
 +            "[[feature]]\nid = \"expanded-heap\"\nname = \"Expanded heap\"\ndefault_enabled = false\n"
 +            "[[patch]]\nfeature = \"expanded-heap\"\ntarget = \"main_exe\"\naddress = 0x800185BC\n"
 +            "expected = \"1f 80 05 3c\"\nreplace = \"7f 80 05 3c\"\n");
++        // Reproduce an older installed manifest that shadows the bundled one,
++        // with the saved selection explicitly pinned to the obsolete version.
++        write_text(heap_root / "installed/wcw.enhancement.expanded-heap/1.0.0/manifest.toml",
++            "format_version = 7\nid = \"wcw.enhancement.expanded-heap\"\n"
++            "version = \"1.0.0\"\nname = \"Old heap test\"\n"
++            "[[target]]\ngame_id = \"SLUS-01274\"\nexe_sha256 = \"obsolete-hash\"\n"
++            "[[feature]]\nid = \"expanded-heap\"\nname = \"Expanded heap\"\ndefault_enabled = false\n");
 +        write_text(heap_root / "state.toml",
-+            "format_version = 2\n[[feature]]\n"
++            "format_version = 2\n[[package]]\nid = \"wcw.enhancement.expanded-heap\"\nversion = \"1.0.0\"\n[[feature]]\n"
 +            "package_id = \"wcw.enhancement.expanded-heap\"\nid = \"expanded-heap\"\nenabled = true\n");
 +        check(PSXRecompV4::mod_runtime_initialize(heap_root, "SLUS-01274",
 +                                              0x80013688, heap_root / "SLUS_012.74", &error),

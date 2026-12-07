@@ -1,6 +1,6 @@
 format_version = 7
 id = "wcw.enhancement.expanded-heap"
-version = "1.0.0"
+version = "1.0.1"
 name = "Expanded Game Heap (Experimental)"
 author = "WCW Backstage Assault RECOMP"
 description = "Opt-in 8 MiB main RAM and 6 MiB additional game allocator space. Requires a cold boot. Gameplay validation is pending."

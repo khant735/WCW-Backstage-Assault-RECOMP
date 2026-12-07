@@ -161,6 +161,14 @@ jobs:
           if (!(Test-Path $bundled)) { throw 'Staged mod catalog missing' }
           New-Item -ItemType Directory dist/mods -Force | Out-Null
           Copy-Item $bundled dist/mods/bundled -Recurse
+          # Validate the shipped heap manifest, not just its source. A stale
+          # catalog with the obsolete hash gate reproduces the startup failure.
+          $heap = 'wcw.enhancement.expanded-heap/1.0.1/manifest.toml'
+          $heapSource = Join-Path 'mods/preloaded/packages' $heap
+          $heapDist = Join-Path 'dist/mods/bundled' $heap
+          if (!(Test-Path $heapDist)) { throw 'Updated heap manifest missing from package' }
+          if ((Get-FileHash $heapSource).Hash -ne (Get-FileHash $heapDist).Hash) { throw 'Stale heap manifest in package' }
+          if (Test-Path 'dist/mods/bundled/wcw.enhancement.expanded-heap/1.0.0') { throw 'Obsolete heap manifest in package' }
           @'
           @echo off
           cd /d "%~dp0"

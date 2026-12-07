@@ -6,7 +6,7 @@ from pathlib import Path
 import struct
 import tomllib
 
-MANIFEST = Path(__file__).resolve().parents[1] / "mods/preloaded/packages/wcw.enhancement.expanded-heap/1.0.0/manifest.toml"
+MANIFEST = Path(__file__).resolve().parents[1] / "mods/preloaded/packages/wcw.enhancement.expanded-heap/1.0.1/manifest.toml"
 SHA256 = "95c493bbe03038b6d876ee510c6977dd67041a196d8b50211380749dfff9ca37"
 BASE = 0x80010000
 HEADER = 0x800
