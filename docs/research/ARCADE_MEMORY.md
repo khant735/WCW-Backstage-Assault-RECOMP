@@ -6,16 +6,27 @@ VRAM unchanged until the compatibility gates below pass.
 
 ## Capacity
 
-PS1 VRAM is addressed in 16-bit words, not necessarily 16-bit texels. The
-new region is x=0..1023, y=512..1023, or 1,048,576 bytes. Indexed palettes
-(CLUTs), framebuffer and alignment overhead are excluded from these ideal
-counts. Existing CLUTs may remain in the original bank.
+The second MiB is exclusively reserved for **additional wrestlers** and
+their own texture palettes. Keep the original two wrestlers, framebuffers,
+arena, HUD and existing assets in the first MiB unchanged. All wrestler
+atlases stay at the original **256x256 texels** and retain their native
+color format; no texture-quality or resolution increase is planned.
 
-| Logical atlas per wrestler | 4-bit | 8-bit | 16-bit |
-|---|---:|---:|---:|
-| 256x256 | 32 (32 KiB each) | 16 (64 KiB each) | 8 (128 KiB each) |
-| 512x512 | 8 (128 KiB each) | 4 (256 KiB each) | 2 (512 KiB each) |
-| 1024x1024, tiled | 2 (512 KiB each) | 1 (1024 KiB each) | 0 (2048 KiB each) |
+PS1 VRAM is addressed in 16-bit words. The new region is x=0..1023,
+y=512..1023, or 1,048,576 bytes.
+
+| Texture depth | Bytes per 256x256 atlas | Extra wrestlers, texture-only | Extra wrestlers with one separate upper-bank CLUT each | Total including original two |
+|---|---:|---:|---:|---:|
+| 4-bit indexed | 32 KiB | 32 | 31 | 33 |
+| 8-bit indexed | 64 KiB | 16 | 14 | 16 |
+| 16-bit direct | 128 KiB | 8 | 8 (no CLUT) | 10 |
+
+These are page allocation model limits, not verified engine/player limits.
+An 8-bit CLUT must occupy 256 contiguous words on one row, so one remaining
+128-word-wide texture slot is insufficient; the model reserves two slots.
+Actual palette counts and any other wrestler-specific storage must be
+verified. Mixed-depth layouts may differ. No non-wrestler assets may be
+placed in the second bank.
 
 The previous RAM capture audit, using the Save Editor's
 `psx_gpu_diagnostics.scan_packets` and `direct_links`, produces these
@@ -33,16 +44,18 @@ counts of structurally linked candidate textured polygons:
 The records are direct links between recognized packets in a RAM snapshot,
 not proof of submission or wrestler-specific binding. They support testing
 8-bit indexed atlases first, rather than assuming direct 16-bit color.
-Two 512x512 8-bit atlases occupy 512 KiB, leaving 512 KiB before palettes
-and other allocations. Each atlas consists of four 256x256 native pages
-because per-vertex UVs are 8-bit; polygons crossing page boundaries need
-appropriate remapping or splitting.
+The first goal is four simultaneous wrestlers: original two plus two additional
+256x256 pages in the upper bank, with their palettes also in the upper bank.
+The 8-bit texture-only cost for those two extra wrestlers is 128 KiB.
 
-`python tools/arcade_vram_layout.py --depth 8 --width 512 --height 512 --wrestlers 2`
-produces an offline non-overlapping allocation of these eight pages with
-arcade-style TPage coordinates. `python tools/test_arcade_vram_layout.py`
-checks capacity, overlap, upper-bank TPage encoding and invalid requests.
-The planner does not modify disc files or the runtime.
+`python tools/arcade_vram_layout.py --depth 8 --wrestlers 2`
+produces an offline non-overlapping allocation of pages for wrestlers 3
+and 4, with upper-bank TPage and CLUT coordinates. The optional
+`--palettes N` models multiple CLUTs per wrestler; 0 is a texture-only
+capacity calculation, not permission to modify the lower bank.
+`python tools/test_arcade_vram_layout.py` checks texture-only capacity,
+palette-aware capacity, overlap, upper-bank address encoding and invalid
+requests. The planner does not modify disc files or the runtime.
 
 ## Pinned PSXRecomp source compatibility gates
 
@@ -79,13 +92,14 @@ The planner does not modify disc files or the runtime.
   and verify retail wrapping is unchanged. Include save/load, software and
   OpenGL renderers, debug dumps and texture replacement.
 - Only then adapt the game's atlas upload/CLUT allocator and per-polygon
-  page/UV choices. Larger textures do not remove the native 256x256 page
-  limit or increase polygon throughput automatically.
+  page choices. Preserve original 256x256 UVs and texture quality;
+  expansion adds simultaneous wrestler capacity, not polygon throughput.
 
-The proposed first art milestone is two 512x512 indexed atlases while
-retaining existing environment assets, comparing visible correctness and
-texture replacement frequency. Native guest VRAM is different from host
-HD texture replacement; the latter need not wait for arcade GPU emulation.
+The first gameplay milestone is four wrestlers with original 256x256
+textures. Verify original players and all non-wrestler VRAM regions
+remain intact, then test increasing simultaneous wrestler counts.
+This also requires game-engine work on player slots, AI, physics,
+animations and drawing; texture capacity alone is not a player limit.
 
 Hardware references:
 - https://psx-spx.consoledev.net/arcadecabinets/

@@ -1,8 +1,7 @@
-"""Plan additional texture pages in the PS1 arcade GPU's second MiB.
+"""Plan 256x256 textures for additional wrestlers ONLY in the second VRAM MiB.
 
-This is an offline capacity and address model, not a runtime GPU patch.
-Coordinates in VRAM are 16-bit words; atlas coordinates are texels.
-Palettes must be allocated separately (e.g. in the original VRAM bank).
+Offline model, not a runtime GPU patch. Coordinates are 16-bit VRAM words.
+Original wrestlers 1 and 2, framebuffers and original assets remain untouched.
 """
 import argparse
 from dataclasses import dataclass
@@ -16,56 +15,85 @@ BANK_H = 512
 @dataclass(frozen=True)
 class Page:
     wrestler: int
-    u: int
-    v: int
     x: int
     y: int
     width_words: int
     tpage: int
 
 
-def plan(depth, width, height, wrestlers):
+@dataclass(frozen=True)
+class Palette:
+    wrestler: int
+    index: int
+    x: int
+    y: int
+    width_words: int
+    clut: int
+
+
+def plan(depth, wrestlers, palettes_per_wrestler=None):
+    """One full 256x256 page per extra wrestler; CLUTs in unused upper-bank cells."""
     if depth not in (4, 8, 16):
         raise ValueError("texture depth must be 4, 8 or 16")
-    if min(width, height, wrestlers) <= 0 or width % PAGE or height % PAGE:
-        raise ValueError("positive atlas dimensions must be multiples of 256")
+    if wrestlers <= 0:
+        raise ValueError("additional wrestler count must be positive")
+    if palettes_per_wrestler is None:
+        palettes_per_wrestler = 0 if depth == 16 else 1
+    if palettes_per_wrestler < 0 or (depth == 16 and palettes_per_wrestler):
+        raise ValueError("invalid palette count for selected depth")
     page_words = PAGE * depth // 16
     across = BANK_W // page_words
     capacity = across * (BANK_H // PAGE)
-    per_atlas = (width // PAGE) * (height // PAGE)
-    if per_atlas * wrestlers > capacity:
-        raise ValueError("atlas pages exceed extra VRAM bank (palette space excluded)")
+    if wrestlers > capacity:
+        raise ValueError("additional wrestler textures exceed the second VRAM bank")
     pages = []
-    for wrestler in range(wrestlers):
-        for v in range(0, height, PAGE):
-            for u in range(0, width, PAGE):
-                slot = len(pages)
-                x = slot % across * page_words
-                y = BANK_Y + slot // across * PAGE
-                # TPage: X in 64-word increments, Y bits 4 and 11,
-                # texture depth bits 7-8. Blending bits intentionally zero.
-                tpage = x // 64 | ((y // PAGE & 1) << 4) | ((y // 512) << 11)
-                tpage |= {4: 0, 8: 1, 16: 2}[depth] << 7
-                pages.append(Page(wrestler + 1, u, v, x, y, page_words, tpage))
-    return pages
+    for slot in range(wrestlers):
+        x = slot % across * page_words
+        y = BANK_Y + slot // across * PAGE
+        tpage = x // 64 | ((y // PAGE & 1) << 4) | ((y // 512) << 11)
+        tpage |= {4: 0, 8: 1, 16: 2}[depth] << 7
+        pages.append(Page(slot + 3, x, y, page_words, tpage))
+    palettes = []
+    if palettes_per_wrestler:
+        clut_words = 1 << depth
+        needed = wrestlers * palettes_per_wrestler
+        # Scan the free right-hand region of each 256-row band. CLUTs start
+        # at 16-word boundaries and must be contiguous within a single line.
+        for band in range(BANK_H // PAGE):
+            occupied = min(across, max(0, wrestlers - band * across))
+            first_x = occupied * page_words
+            for y in range(BANK_Y + band * PAGE, BANK_Y + (band + 1) * PAGE):
+                for x in range(first_x, BANK_W - clut_words + 1, clut_words):
+                    i = len(palettes)
+                    if i == needed:
+                        return pages, palettes
+                    palettes.append(Palette(3 + i // palettes_per_wrestler,
+                                            i % palettes_per_wrestler,
+                                            x, y, clut_words, (y << 6) | (x // 16)))
+        if len(palettes) != needed:
+            raise ValueError("insufficient upper-bank CLUT space; lower the wrestler count")
+    return pages, palettes
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--depth', type=int, choices=(4, 8, 16), default=8)
-    parser.add_argument('--width', type=int, default=512)
-    parser.add_argument('--height', type=int, default=512)
-    parser.add_argument('--wrestlers', type=int, default=2)
+    parser.add_argument('--wrestlers', type=int, default=2, help='additional wrestlers, excluding original two')
+    parser.add_argument('--palettes', type=int, default=None, help='CLUTs per extra wrestler (default 1 indexed, 0 direct); 0 is texture-only capacity')
     args = parser.parse_args()
     try:
-        pages = plan(args.depth, args.width, args.height, args.wrestlers)
+        pages, palettes = plan(args.depth, args.wrestlers, args.palettes)
     except ValueError as exc:
         parser.error(str(exc))
-    used = len(pages) * PAGE * pages[0].width_words * 2
-    print(f'Used: {used // 1024} KiB; available: {(1048576-used)//1024} KiB (excluding CLUTs)')
-    print('wrestler,atlas_u,atlas_v,vram_x_word,vram_y,page_width_words,tpage')
+    used = sum(p.width_words * PAGE * 2 for p in pages) + sum(p.width_words * 2 for p in palettes)
+    print(f'Additional wrestlers: {len(pages)}; total including original pair: {len(pages)+2}')
+    print(f'Used: {used} bytes; remaining in dedicated wrestler bank: {1048576-used} bytes')
+    print('wrestler,vram_x_word,vram_y,page_width_words,tpage')
     for p in pages:
-        print(f'{p.wrestler},{p.u},{p.v},{p.x},{p.y},{p.width_words},0x{p.tpage:04x}')
+        print(f'{p.wrestler},{p.x},{p.y},{p.width_words},0x{p.tpage:04x}')
+    print('wrestler,palette_index,vram_x_word,vram_y,width_words,clut')
+    for p in palettes:
+        print(f'{p.wrestler},{p.index},{p.x},{p.y},{p.width_words},0x{p.clut:04x}')
 
 
 if __name__ == '__main__':
