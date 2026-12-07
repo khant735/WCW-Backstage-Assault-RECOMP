@@ -1,5 +1,7 @@
 # Experimental 16 MiB guest RAM
 
+**Texture regression:** expanding the original game heap in versions 1.0.1 and 1.1.0 caused corrupted arena and VS textures in gameplay tests. The 8 MiB mapping alone renders normally. Version 1.1.1 maps 16 MiB while leaving the original game heap and stack setup untouched. Use that version for the next compatibility test; extra RAM is not yet allocated to additional wrestlers.
+
 The 16 MiB version is a separate opt-in selection of the Expanded Game Heap package, not a change to the retail or 8 MiB mode. OpenBIOS remains the only compiled BIOS.
 
 | Mode | Main RAM | GPU VRAM |
@@ -8,12 +10,13 @@ The 16 MiB version is a separate opt-in selection of the Expanded Game Heap pack
 | Expanded heap 1.0.1 | 8 MiB | 1 MiB |
 | Experimental expanded heap 1.1.0 | 16 MiB | 2 MiB physical, 1 MiB guest-visible until enabled |
 
-After building this branch, select version 1.1.0 and enable expanded-heap. To set it manually, edit the existing entries in mods/state.toml without overwriting unrelated selections:
+After building this branch, select version 1.1.1 and enable expanded-heap. To set it manually, edit the existing entries in mods/state.toml without overwriting unrelated selections:
 
 ```toml
 [[package]]
 id = "wcw.enhancement.expanded-heap"
-version = "1.1.0"
+version = "1.1.1"
+enabled = true
 
 [[feature]]
 package_id = "wcw.enhancement.expanded-heap"

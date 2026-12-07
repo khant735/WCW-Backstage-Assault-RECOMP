@@ -189,6 +189,11 @@ jobs:
             $actual = Join-Path 'dist/mods/bundled' $experimental
             if (!(Test-Path $actual)) { throw '16 MiB heap manifest missing from package' }
             if ((Get-FileHash $expected).Hash -ne (Get-FileHash $actual).Hash) { throw 'Stale 16 MiB heap manifest' }
+            $safe = 'wcw.enhancement.expanded-heap/1.1.1/manifest.toml'
+            $safeExpected = Join-Path 'mods/preloaded/packages' $safe
+            $safeActual = Join-Path 'dist/mods/bundled' $safe
+            if (!(Test-Path $safeActual)) { throw '16 MiB mapping-only manifest missing from package' }
+            if ((Get-FileHash $safeExpected).Hash -ne (Get-FileHash $safeActual).Hash) { throw 'Stale mapping-only manifest' }
           }
           if (Test-Path 'dist/mods/bundled/wcw.enhancement.expanded-heap/1.0.0') { throw 'Obsolete heap manifest in package' }
           @'

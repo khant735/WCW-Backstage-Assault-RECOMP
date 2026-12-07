@@ -12,7 +12,7 @@ index 9d4b592f..f8babe48 100644
  #include "card_read_summary.h"
  #include "card_data_writes.h"
  #include "crash_trace.h"
-@@ -5246,6 +5249,31 @@ static void handle_disasm(int id, const char *json)
+@@ -5246,6 +5249,29 @@ static void handle_disasm(int id, const char *json)
  }
  #endif /* !PSX_NO_DEBUG_TOOLS */
  
@@ -23,28 +23,26 @@ index 9d4b592f..f8babe48 100644
 +    if (!psx_bios_image.image_id || strcmp(psx_bios_image.image_id, "OPENBIOS")) {
 +        send_err(id, "OpenBIOS required"); return;
 +    }
-+    WcwHeapStats s;
++    WcwHeapStats s = {0};
 +    uint32_t ram = psx_ram_live_bytes();
-+    if (!wcw_heap_scan(psx_read_word, ram, &s)) {
-+        send_err(id, "heap not initialized or invalid"); return;
-+    }
++    unsigned heap_valid = (unsigned)wcw_heap_scan(psx_read_word, ram, &s);
 +    char out[768];
 +    snprintf(out, sizeof(out),
 +        "{\"id\":%d,\"ok\":true,\"openbios\":1,\"ram_bytes\":%u,"
 +        "\"frame\":%llu,\"arena_bytes\":%u,\"used_bytes\":%u,"
 +        "\"free_bytes\":%u,\"overhead_bytes\":%u,\"used_blocks\":%u,"
 +        "\"free_blocks\":%u,\"largest_free\":%u,\"above_2m_blocks\":%u,"
-+        "\"highest_used_header\":%u,\"vram_bytes\":%u}",
++        "\"highest_used_header\":%u,\"vram_bytes\":%u,\"heap_valid\":%u}",
 +        id, ram, (unsigned long long)s_frame_count, s.arena_bytes,
 +        s.used_bytes, s.free_bytes, s.overhead_bytes, s.used_blocks,
-+        s.free_blocks, s.largest_free, s.above_2m_blocks, s.highest_used_header, PSX_VRAM_BYTES);
++        s.free_blocks, s.largest_free, s.above_2m_blocks, s.highest_used_header, PSX_VRAM_BYTES, heap_valid);
 +    debug_server_send_line(out);
 +}
 +
  static void handle_read_ram(int id, const char *json)
  {
      char addr_str[32];
-@@ -15208,6 +15236,7 @@ static const CmdEntry s_commands[] = {
+@@ -15208,6 +15234,7 @@ static const CmdEntry s_commands[] = {
      { "record_frame_dump", handle_record_frame_dump },
      { "record_reads_dump", handle_record_reads_dump },
      { "get_registers",     handle_get_registers },

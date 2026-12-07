@@ -47,6 +47,9 @@ int main(int argc,char **argv) {
     block(first,0x40004246,retail_end-first-16,retail_end,base);
     block(retail_end,0x8010424d,0,0,first);
     assert(wcw_heap_scan(read_word,0x200000,&s));
+    const uint32_t stock_arena = s.arena_bytes;
+    assert(wcw_heap_scan(read_word,0x800000,&s) && s.arena_bytes==stock_arena);
+    assert(wcw_heap_scan(read_word,0x1000000,&s) && s.arena_bytes==stock_arena);
     assert(s.free_blocks==1 && s.used_blocks==0 && s.above_2m_blocks==0);
     put(retail_end+12,0);assert(!wcw_heap_scan(read_word,0x200000,&s));
     for(int i=1;i<argc;i++) {

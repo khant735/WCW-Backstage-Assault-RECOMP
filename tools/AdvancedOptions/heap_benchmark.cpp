@@ -19,9 +19,9 @@ using U = unsigned long long;
 namespace fs = std::filesystem;
 constexpr const char* fields[] = {"openbios","ram_bytes","frame","arena_bytes","used_bytes",
     "free_bytes","overhead_bytes","used_blocks","free_blocks","largest_free",
-    "above_2m_blocks","highest_used_header","vram_bytes"};
+    "above_2m_blocks","highest_used_header","vram_bytes","heap_valid"};
 struct Sample {
-    std::array<U,13> v{};
+    std::array<U,14> v{};
     std::wstring error;
     Clock::time_point time = Clock::now();
 };
@@ -58,7 +58,7 @@ Sample query() {
                 for(size_t i=0;i<a.v.size();i++) valid=number(response,fields[i],a.v[i])&&valid;
                 if(!valid || a.v[0]!=1 || (a.v[1]!=2097152 && a.v[1]!=8388608 && a.v[1]!=16777216) ||
                     (a.v[12]!=1048576 && a.v[12]!=2097152) ||
-                    a.v[3]!=a.v[4]+a.v[5]+a.v[6]) a.error=L"Invalid benchmark reply.";
+                    a.v[13]>1 || (a.v[13] && a.v[3]!=a.v[4]+a.v[5]+a.v[6])) a.error=L"Invalid benchmark reply.";
             } else if(response.find("OpenBIOS required")!=std::string::npos)
                 a.error=L"Rejected: active BIOS is not OpenBIOS.";
             else if(response.find("heap not initialized or invalid")!=std::string::npos)
@@ -95,7 +95,7 @@ void consume(const Sample& a) {
     if(!a.error.empty()) {
         havePrevious=false;
         SetWindowTextW(status,a.error.c_str());
-        if(csv.is_open() && a.time>=origin) { csv<<std::chrono::duration<double>(a.time-origin).count()<<",gap"; for(int i=0;i<14;++i)csv<<',';csv<<'\n';csv.flush(); }
+        if(csv.is_open() && a.time>=origin) { csv<<std::chrono::duration<double>(a.time-origin).count()<<",gap"; for(int i=0;i<15;++i)csv<<',';csv<<'\n';csv.flush(); }
         return;
     }
     double hz=-1;
@@ -105,30 +105,36 @@ void consume(const Sample& a) {
     }
     if(mode!=a.v[1] || (mode && a.v[2]<previous.v[2])) {
         if(csv.is_open() && mode) finish();
-        mode=a.v[1];peak=0;minFree=a.v[5];peakAbove=0;samples=0;
+        mode=a.v[1];peak=0;minFree=0;peakAbove=0;samples=0;
     }
-    peak=std::max(peak,a.v[4]);minFree=std::min(minFree,a.v[5]);
-    peakAbove=std::max(peakAbove,a.v[10]);++samples;
+    if(a.v[13]) {
+        peak=std::max(peak,a.v[4]);minFree=samples?std::min(minFree,a.v[5]):a.v[5];
+        peakAbove=std::max(peakAbove,a.v[10]);++samples;
+    }
     previous=a;havePrevious=true;
     std::wostringstream t;
     t<<L"OpenBIOS  |  Live main RAM: "<<a.v[1]/1048576<<L" MiB\r\n"
-      <<L"Physical GPU VRAM: "<<a.v[12]/1048576<<L" MiB (capacity, not use)\r\n"
-      <<L"Primary game heap: "<<a.v[3]/1024<<L" KiB\r\n"
+      <<L"Physical GPU VRAM: "<<a.v[12]/1048576<<L" MiB (capacity, not use)\r\n";
+    if(a.v[13]) t<<L"Primary game heap: "<<a.v[3]/1024<<L" KiB\r\n"
       <<L"Allocated payload: "<<a.v[4]/1024<<L" KiB   |   Free: "<<a.v[5]/1024<<L" KiB\r\n"
       <<L"Metadata / padding: "<<a.v[6]/1024<<L" KiB\r\n"
       <<L"Allocated / free blocks: "<<a.v[7]<<L" / "<<a.v[8]<<L"\r\n"
       <<L"Largest free block: "<<a.v[9]/1024<<L" KiB\r\n"
       <<L"Allocated block headers above 2 MiB: "<<a.v[10]<<L"\r\n"
-      <<L"Highest allocated header: 0x"<<std::hex<<a.v[11]<<std::dec<<L"\r\n"
-      <<L"Emulated frames/sec: ";
+      <<L"Highest allocated header: 0x"<<std::hex<<a.v[11]<<std::dec<<L"\r\n";
+    else t<<L"Primary game heap: unavailable (capacity is still verified)\r\n";
+    t<<L"Emulated frames/sec: ";
     if(hz>=0)t<<std::fixed<<std::setprecision(1)<<hz;else t<<L"Waiting";
-    t<<L" (not render FPS)\r\n\r\n"
-      <<L"Session peak allocated: "<<peak/1024<<L" KiB   |   Min free: "<<minFree/1024<<L" KiB\r\n"
+    t<<L" (not render FPS)\r\n\r\n";
+    if(samples) t<<L"Session peak allocated: "<<peak/1024<<L" KiB   |   Min free: "<<minFree/1024<<L" KiB\r\n"
       <<L"Peak blocks above 2 MiB: "<<peakAbove<<L"   |   Samples: "<<samples;
     if(csv.is_open() && a.time>=origin) {
         int sel=(int)SendMessageW(stage,CB_GETCURSEL,0,0);
         csv<<std::fixed<<std::setprecision(3)<<std::chrono::duration<double>(a.time-origin).count()<<','<<stageNames[sel>=0&&sel<6?sel:5];
-        for(auto v:a.v)csv<<','<<v;
+        for(size_t i=0;i<a.v.size();++i) {
+            csv<<',';
+            if(a.v[13] || i<3 || i>=12) csv<<a.v[i];
+        }
         csv<<',';if(hz>=0)csv<<hz;csv<<'\n';csv.flush();
         if(!csv){finish();t<<L"\r\nCSV write failed.";}
         else t<<L"\r\nRecording: "<<csvpath.filename().wstring();

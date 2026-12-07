@@ -16,11 +16,15 @@ static inline int wcw_heap_scan(WcwHeapRead read, uint32_t ram, WcwHeapStats *ou
 {
     const uint32_t base = 0x80114590u;
     if (ram != 0x200000u && ram != 0x800000u && ram != 0x1000000u) return 0;
-    const uint32_t end = 0x80000000u + ram - 0x2020u;
+    const uint32_t limit = 0x80000000u + ram - 0x2020u;
     WcwHeapStats s = {0};
     if (read(0x800B0220u) != base + 16 ||
         read(base + 16) != 0x004D4152u ||
-        read(base + 24) != base || read(base + 28) != end) return 0;
+        read(base + 24) != base) return 0;
+    /* The primary heap may deliberately remain at the stock 2 MiB ceiling
+       even when the machine exposes more RAM. Validate its actual sentinel. */
+    const uint32_t end = read(base + 28);
+    if (end <= base || end > limit || (end & 3u)) return 0;
     s.arena_bytes = end + 32 - base;
     uint32_t p = base, prev = 0;
     for (uint32_t n = 0; n < 100000u; ++n) {
