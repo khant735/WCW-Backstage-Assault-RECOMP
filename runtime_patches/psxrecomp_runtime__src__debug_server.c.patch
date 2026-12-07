@@ -1,5 +1,5 @@
 diff --git a/runtime/src/debug_server.c b/runtime/src/debug_server.c
-index 9d4b592..23aa5aa 100644
+index 9d4b592..c89cd73 100644
 --- a/runtime/src/debug_server.c
 +++ b/runtime/src/debug_server.c
 @@ -53,6 +53,9 @@
@@ -12,11 +12,51 @@ index 9d4b592..23aa5aa 100644
  #include "card_read_summary.h"
  #include "card_data_writes.h"
  #include "crash_trace.h"
-@@ -5246,6 +5249,45 @@ static void handle_disasm(int id, const char *json)
+@@ -5010,8 +5013,14 @@ static void handle_frame(int id, const char *json)
+  * (for example with and without a presentation mod) compare frame by frame
+  * from that guest point on, independent of what happened before the load. */
+ static int s_fp_reset_on_load = 0;
++/* WCW synthetic pool state is not serialized into game saves. A state load
++ * invalidates ownership; never clear a restored image based on stale metadata. */
++static WcwResident s_wcw_resident;
++static uint64_t s_wcw_next_check;
++
+ void debug_server_note_savestate_loaded(void)
+ {
++    wcw_resident_abandon(&s_wcw_resident);
+     if (!s_fp_reset_on_load) return;
+     s_fp_reset_on_load = 0;
+     s_fp = (PsxFrameFingerprint)PSX_FRAME_FINGERPRINT_INIT;
+@@ -5246,6 +5255,77 @@ static void handle_disasm(int id, const char *json)
  }
  #endif /* !PSX_NO_DEBUG_TOOLS */
  
-+/* WCW primary heap and upper-RAM census; optional transient marker probe. */
++/* WCW persistent synthetic pool, emulation-thread only. No guest asset
++ * references are installed. Full payload checks continue even without UI. */
++static int wcw_resident_safe(int stock_heap)
++{
++    extern volatile int g_ds_recording;
++    return stock_heap && psx_bios_image.image_id &&
++        !strcmp(psx_bios_image.image_id,"OPENBIOS") &&
++        !psx_netplay_active() && !g_ls_mode && !g_ds_recording && !g_psx_render_pass_active;
++}
++static void wcw_resident_tick(void)
++{
++    extern uint8_t *memory_get_ram_ptr(void);
++    if (s_wcw_resident.status!=WCW_RES_ACTIVE) return;
++    uint64_t now=monotonic_ms();
++    if (now<s_wcw_next_check) return;
++    s_wcw_next_check=now+1000u;
++    uint32_t ram=psx_ram_live_bytes();
++    WcwHeapStats heap={0};
++    int safe=wcw_resident_safe(1) && ram==0x1000000u &&
++        wcw_heap_scan(psx_read_word,ram,&heap) && heap.arena_bytes==0xe9a70u;
++    if (now-s_wcw_resident.start_ms>=WCW_RESIDENT_LIMIT_MS)
++        wcw_resident_release(&s_wcw_resident,memory_get_ram_ptr(),ram,safe,now,psx_host_write_word,1);
++    else
++        wcw_resident_check(&s_wcw_resident,memory_get_ram_ptr(),ram,safe,now);
++}
++/* WCW primary heap and upper-RAM census; opt-in synthetic pool commands. */
 +static void handle_wcw_heap_stats(int id, const char *json)
 +{
 +    extern uint8_t *memory_get_ram_ptr(void);
@@ -26,19 +66,24 @@ index 9d4b592..23aa5aa 100644
 +    WcwHeapStats s = {0};
 +    uint32_t ram = psx_ram_live_bytes();
 +    unsigned heap_valid = (unsigned)wcw_heap_scan(psx_read_word, ram, &s);
-+    unsigned upper_pages=0, pool_pages=0, probe=0;
 +    uint8_t *backing=memory_get_ram_ptr();
++    int safe=wcw_resident_safe(heap_valid && s.arena_bytes==0xe9a70u);
++    unsigned upper_pages=0, pool_pages=0, probe=0;
 +    unsigned pool_available=(ram==0x1000000u && backing!=NULL);
++    uint64_t now=monotonic_ms();
++    int action=json_get_int(json,"resident",0);
++    if (action==1) {
++        wcw_resident_start(&s_wcw_resident,backing,ram,safe,now,psx_read_word,psx_host_write_word);
++        s_wcw_next_check=now+1000u;
++    } else if (action==2) {
++        wcw_resident_release(&s_wcw_resident,backing,ram,safe,now,psx_host_write_word,0);
++    }
++    if (json_get_int(json,"probe",0)==1)
++        probe=(!safe || s_wcw_resident.status==WCW_RES_ACTIVE ||
++            s_wcw_resident.status==WCW_RES_CONFLICT) ? 2 : wcw_pool_probe(backing,ram,safe,psx_read_word);
 +    if (pool_available) {
 +        upper_pages=wcw_pool_nonzero_pages(backing,0x800000u,0x1000000u);
 +        pool_pages=wcw_pool_nonzero_pages(backing,WCW_POOL_LO,WCW_POOL_HI);
-+    }
-+    if (json_get_int(json,"probe",0)==1) {
-+        /* Reject expanded primary heaps, netplay, or an occupied candidate. */
-+        int stock_heap=heap_valid && s.arena_bytes==0x000e9a70u;
-+        extern volatile int g_ds_recording;
-+        probe=(psx_netplay_active() || g_ls_mode || g_ds_recording || g_psx_render_pass_active) ? 2 :
-+            wcw_pool_probe(backing,ram,stock_heap,psx_read_word);
 +    }
 +    char out[1024];
 +    snprintf(out, sizeof(out),
@@ -47,18 +92,20 @@ index 9d4b592..23aa5aa 100644
 +        "\"free_bytes\":%u,\"overhead_bytes\":%u,\"used_blocks\":%u,\"free_blocks\":%u,"
 +        "\"largest_free\":%u,\"above_2m_blocks\":%u,\"highest_used_header\":%u,"
 +        "\"vram_bytes\":%u,\"heap_valid\":%u,\"pool_available\":%u,"
-+        "\"upper_nonzero_pages\":%u,\"pool_nonzero_pages\":%u,\"pool_probe\":%u}",
++        "\"upper_nonzero_pages\":%u,\"pool_nonzero_pages\":%u,\"pool_probe\":%u,"
++        "\"resident_state\":%u,\"resident_checks\":%u,\"resident_ms\":%llu,\"resident_bad_offset\":%u}",
 +        id, ram, (unsigned long long)s_frame_count, s.arena_bytes,
 +        s.used_bytes, s.free_bytes, s.overhead_bytes, s.used_blocks,
 +        s.free_blocks, s.largest_free, s.above_2m_blocks, s.highest_used_header,
-+        PSX_VRAM_BYTES, heap_valid, pool_available, upper_pages, pool_pages, probe);
++        PSX_VRAM_BYTES, heap_valid, pool_available, upper_pages, pool_pages, probe,
++        s_wcw_resident.status,s_wcw_resident.checks,(unsigned long long)s_wcw_resident.elapsed_ms,s_wcw_resident.bad_offset);
 +    debug_server_send_line(out);
 +}
 +
  static void handle_read_ram(int id, const char *json)
  {
      char addr_str[32];
-@@ -15208,6 +15250,7 @@ static const CmdEntry s_commands[] = {
+@@ -15208,6 +15288,7 @@ static const CmdEntry s_commands[] = {
      { "record_frame_dump", handle_record_frame_dump },
      { "record_reads_dump", handle_record_reads_dump },
      { "get_registers",     handle_get_registers },
@@ -66,3 +113,14 @@ index 9d4b592..23aa5aa 100644
      { "read_ram",          handle_read_ram },
      { "dump_ram",          handle_read_ram },   /* alias: one request, one response */
      { "write_ram",         handle_write_ram },
+@@ -16205,6 +16286,10 @@ void debug_server_poll(void)
+ 
+     if (!s_io_mutex || s_in_command) return;   /* no server, or re-entrant */
+ 
++    s_in_command = 1;
++    wcw_resident_tick();
++    s_in_command = 0;
++
+     SDL_LockMutex(s_io_mutex);
+     if (s_io_state != IO_REQ) { SDL_UnlockMutex(s_io_mutex); return; }
+     char req[RECV_BUF_SIZE];

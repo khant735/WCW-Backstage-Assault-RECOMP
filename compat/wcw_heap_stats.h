@@ -117,4 +117,82 @@ static inline unsigned wcw_pool_probe(uint8_t *ram, uint32_t live_bytes,
         memcpy(ram+(addr[i]-0x80000000u),&saved[i],4);
     return result;
 }
+/* Persistent synthetic allocation stress test (NOT game-owned asset memory).
+ * Eight 128 KiB buffers, full-word deterministic patterns, checked at safe
+ * points. Fail closed: a conflict never broad-clears memory. */
+#define WCW_RESIDENT_COUNT 8u
+#define WCW_RESIDENT_BYTES (WCW_RESIDENT_COUNT*WCW_POOL_TEXTURE_BYTES)
+#define WCW_RESIDENT_LIMIT_MS 120000u
+enum { WCW_RES_IDLE=0, WCW_RES_ACTIVE=1, WCW_RES_RELEASED=2,
+       WCW_RES_REFUSED=3, WCW_RES_CONFLICT=4, WCW_RES_EXPIRED=5 };
+typedef void (*WcwPoolWrite)(uint32_t address, uint32_t value);
+typedef struct {
+    uint32_t status, checks, bad_offset;
+    uint64_t start_ms, elapsed_ms;
+    uint32_t expected[WCW_RESIDENT_BYTES/4u];
+} WcwResident;
+
+static inline uint32_t wcw_resident_pattern(uint32_t i)
+{
+    /* Varying deterministic data; every byte nonzero, no real assets. */
+    uint32_t x=(i+1u)*0x9e3779b1u;
+    return x | 0x01010101u;
+}
+static inline void wcw_resident_abandon(WcwResident *r)
+{
+    if (r->status==WCW_RES_ACTIVE) r->status=WCW_RES_CONFLICT;
+}
+static inline int wcw_resident_check(WcwResident *r, const uint8_t *ram,
+                                     uint32_t live, int safe, uint64_t now)
+{
+    if (r->status!=WCW_RES_ACTIVE) return 0;
+    r->elapsed_ms=now>=r->start_ms ? now-r->start_ms : 0;
+    if (!safe || !ram || live!=0x1000000u || now<r->start_ms) {
+        wcw_resident_abandon(r); return 0;
+    }
+    ++r->checks;
+    if (memcmp(ram+WCW_POOL_LO,r->expected,WCW_RESIDENT_BYTES)) {
+        for (uint32_t i=0;i<WCW_RESIDENT_BYTES/4u;++i) {
+            uint32_t observed;
+            memcpy(&observed,ram+WCW_POOL_LO+4u*i,4);
+            if (observed!=r->expected[i]) { r->bad_offset=WCW_POOL_LO+4u*i; break; }
+        }
+        wcw_resident_abandon(r); return 0;
+    }
+    if (wcw_pool_nonzero_pages(ram,WCW_POOL_LO+WCW_RESIDENT_BYTES,WCW_POOL_HI)) {
+        r->bad_offset=WCW_POOL_LO+WCW_RESIDENT_BYTES;
+        wcw_resident_abandon(r); return 0;
+    }
+    return 1;
+}
+static inline int wcw_resident_start(WcwResident *r, uint8_t *ram,
+    uint32_t live, int safe, uint64_t now, WcwHeapRead read, WcwPoolWrite write)
+{
+    if (r->status==WCW_RES_ACTIVE || r->status==WCW_RES_CONFLICT) return 0;
+    r->status=WCW_RES_REFUSED; r->checks=0; r->bad_offset=0; r->elapsed_ms=0;
+    if (!safe || wcw_pool_probe(ram,live,safe,read)!=1) return 0;
+    WcwPool pool={WCW_POOL_LO};
+    for (uint32_t i=0;i<WCW_RESIDENT_COUNT;++i) {
+        uint32_t addr=wcw_pool_alloc(&pool,WCW_POOL_TEXTURE_BYTES,64);
+        if (addr!=0x80000000u+WCW_POOL_LO+i*WCW_POOL_TEXTURE_BYTES) return 0;
+    }
+    for (uint32_t i=0;i<WCW_RESIDENT_BYTES/4u;++i)
+        r->expected[i]=wcw_resident_pattern(i);
+    r->status=WCW_RES_ACTIVE; r->start_ms=now;
+    for (uint32_t i=0;i<WCW_RESIDENT_BYTES/4u;++i)
+        write(0x80000000u+WCW_POOL_LO+4u*i,r->expected[i]);
+    return wcw_resident_check(r,ram,live,safe,now);
+}
+static inline int wcw_resident_release(WcwResident *r, uint8_t *ram,
+    uint32_t live, int safe, uint64_t now, WcwPoolWrite write, int expired)
+{
+    if (!wcw_resident_check(r,ram,live,safe,now)) return 0;
+    for (uint32_t i=0;i<WCW_RESIDENT_BYTES/4u;++i)
+        write(0x80000000u+WCW_POOL_LO+4u*i,0);
+    if (wcw_pool_nonzero_pages(ram,WCW_POOL_LO,WCW_POOL_HI)) {
+        wcw_resident_abandon(r); return 0;
+    }
+    r->status=expired ? WCW_RES_EXPIRED : WCW_RES_RELEASED;
+    return 1;
+}
 #endif
