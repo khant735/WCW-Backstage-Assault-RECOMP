@@ -423,6 +423,18 @@ The Tower of Doom concept uses lightweight tubular framing, angled ladders and v
 
 *Original 3D arena concept rendered from the revised editable Blender model, inspired by the 1995 event. The three staggered rings, central seating section, short entrance tunnel, open barricaded entrance aisle and clear fighting areas are proposed arena features, not a verified architectural survey or implemented gameplay.*
 
+### Additional World War 3 arena mockups
+
+**Entrance stage and illuminated ramp concept**
+
+![WCW World War 3 — entrance stage and three-ring arena concept](download%20%2837%29.png)
+
+**Arena floor and entrance aisle concept**
+
+![WCW World War 3 — three-ring arena and entrance aisle concept](download%20%2839%29.png)
+
+*Additional concept artwork exploring alternative staging and presentation; not archival photographs or implemented gameplay. Their ring layouts differ from the editable 1995 Blender reconstruction above.*
+
 ### Real-life WCW World War 3 events (1995–1998)
 
 World Championship Wrestling held four annual World War 3 pay-per-views in November from 1995 to 1998. The signature match was a **60-man battle royal fought across three wrestling rings**, with **20 wrestlers assigned to each ring** (60 divided by 3). Unlike a Royal Rumble with timed arrivals, the standard World War 3 format began with all competitors already in their assigned rings. As eliminations reduced the field, surviving wrestlers moved into the designated central ring for the final phase. The last remaining wrestler won.
