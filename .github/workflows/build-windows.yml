@@ -125,9 +125,24 @@ jobs:
         run: |
           python tools/install_caw_trace.py
           if ($LASTEXITCODE -ne 0) { throw "CAW trace installation failed" }
+      - name: Install Vulkan SDK for expanded-memory build
+        if: github.ref_name == 'experimental/16mib-main-ram'
+        shell: pwsh
+        run: |
+          choco install vulkan-sdk --version=1.4.350 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'Vulkan SDK installation failed' }
+          $sdk = Get-ChildItem 'C:/VulkanSDK' -Directory | Where-Object { (Test-Path (Join-Path $_.FullName 'Bin/glslc.exe')) -and (Test-Path (Join-Path $_.FullName 'Include/vulkan/vulkan.h')) } | Sort-Object Name -Descending | Select-Object -First 1
+          if (!$sdk) { throw 'Vulkan headers or glslc missing' }
+          "VULKAN_SDK=$($sdk.FullName)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          (Join-Path $sdk.FullName 'Bin') | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Compile
         shell: pwsh
         run: ./build-windows.ps1
+      - name: Verify expanded-memory Vulkan build
+        if: github.ref_name == 'experimental/16mib-main-ram'
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'build-release/psx-runtime_vkgen_1024/vk_shaders_spv.h')) { throw 'Expanded Vulkan shaders were not compiled; refusing software-only artifact' }
       - name: Package
         shell: pwsh
         run: |
@@ -168,6 +183,13 @@ jobs:
           $heapDist = Join-Path 'dist/mods/bundled' $heap
           if (!(Test-Path $heapDist)) { throw 'Updated heap manifest missing from package' }
           if ((Get-FileHash $heapSource).Hash -ne (Get-FileHash $heapDist).Hash) { throw 'Stale heap manifest in package' }
+          if ($env:GITHUB_REF_NAME -eq 'experimental/16mib-main-ram') {
+            $experimental = 'wcw.enhancement.expanded-heap/1.1.0/manifest.toml'
+            $expected = Join-Path 'mods/preloaded/packages' $experimental
+            $actual = Join-Path 'dist/mods/bundled' $experimental
+            if (!(Test-Path $actual)) { throw '16 MiB heap manifest missing from package' }
+            if ((Get-FileHash $expected).Hash -ne (Get-FileHash $actual).Hash) { throw 'Stale 16 MiB heap manifest' }
+          }
           if (Test-Path 'dist/mods/bundled/wcw.enhancement.expanded-heap/1.0.0') { throw 'Obsolete heap manifest in package' }
           @'
           @echo off
