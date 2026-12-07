@@ -11,7 +11,7 @@ on:
         type: string
         default: v0.15B.3
   push:
-    branches: ['main', 'experimental/16mib-main-ram']
+    branches: ['main', 'experimental/16mib-main-ram', 'experimental/16mib-1mib-vram-control']
     tags: ['v*']
 permissions:
   contents: read
@@ -126,7 +126,7 @@ jobs:
           python tools/install_caw_trace.py
           if ($LASTEXITCODE -ne 0) { throw "CAW trace installation failed" }
       - name: Install Vulkan SDK for expanded-memory build
-        if: github.ref_name == 'experimental/16mib-main-ram'
+        if: github.ref_name == 'experimental/16mib-1mib-vram-control'
         shell: pwsh
         run: |
           choco install vulkan-sdk --version=1.4.350 -y --no-progress
@@ -138,11 +138,11 @@ jobs:
       - name: Compile
         shell: pwsh
         run: ./build-windows.ps1
-      - name: Verify expanded-memory Vulkan build
-        if: github.ref_name == 'experimental/16mib-main-ram'
+      - name: Verify original-VRAM control Vulkan build
+        if: github.ref_name == 'experimental/16mib-1mib-vram-control'
         shell: pwsh
         run: |
-          if (!(Test-Path 'build-release/psx-runtime_vkgen_1024/vk_shaders_spv.h')) { throw 'Expanded Vulkan shaders were not compiled; refusing software-only artifact' }
+          if (!(Test-Path 'build-release/psx-runtime_vkgen_512/vk_shaders_spv.h')) { throw 'Original 1 MiB Vulkan shaders were not compiled; refusing software-only artifact' }
       - name: Package
         shell: pwsh
         run: |
@@ -183,7 +183,7 @@ jobs:
           $heapDist = Join-Path 'dist/mods/bundled' $heap
           if (!(Test-Path $heapDist)) { throw 'Updated heap manifest missing from package' }
           if ((Get-FileHash $heapSource).Hash -ne (Get-FileHash $heapDist).Hash) { throw 'Stale heap manifest in package' }
-          if ($env:GITHUB_REF_NAME -eq 'experimental/16mib-main-ram') {
+          if ($env:GITHUB_REF_NAME -eq 'experimental/16mib-1mib-vram-control') {
             $experimental = 'wcw.enhancement.expanded-heap/1.1.0/manifest.toml'
             $expected = Join-Path 'mods/preloaded/packages' $experimental
             $actual = Join-Path 'dist/mods/bundled' $experimental
