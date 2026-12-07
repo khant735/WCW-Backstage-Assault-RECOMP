@@ -9,7 +9,8 @@ save_compatibility = "shared"
 
 [[target]]
 game_id = "SLUS-01274"
-exe_sha256 = "95c493bbe03038b6d876ee510c6977dd67041a196d8b50211380749dfff9ca37"
+# Exact disc EXE layout and instructions checked by WCW startup preflight.
+# Whole-file hash remains diagnostic, not an allowlist.
 
 [[feature]]
 id = "expanded-heap"

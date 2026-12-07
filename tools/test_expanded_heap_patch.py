@@ -15,7 +15,8 @@ class HeapPatchTests(unittest.TestCase):
     def test_manifest(self):
         manifest = tomllib.loads(candidate.MANIFEST.read_text())
         self.assertFalse(manifest["feature"][0]["default_enabled"])
-        self.assertEqual(manifest["target"][0]["exe_sha256"], candidate.SHA256)
+        self.assertEqual(manifest["target"][0]["game_id"], "SLUS-01274")
+        self.assertNotIn("exe_sha256", manifest["target"][0])  # runtime verifies live disc layout
         self.assertEqual(manifest["requirement"][0]["package"], "psx.enhancement.8mb-ram")
         address, expected, replacement = candidate.patch_spec()
         self.assertEqual(address, 0x800185BC)
