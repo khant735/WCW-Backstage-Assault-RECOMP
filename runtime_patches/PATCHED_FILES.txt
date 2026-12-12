@@ -3,3 +3,8 @@ runtime/src/gpu_gl_renderer.c
 runtime/src/host_osd.c
 runtime/src/main.cpp
 runtime/src/debug_server.c
+runtime/src/cdrom.c
+runtime/src/dma.c
+runtime/src/gpu.c
+runtime/src/memory.c
+runtime/src/wcw_resource_io_trace.h

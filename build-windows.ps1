@@ -10,6 +10,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Toolchain setup failed.' }
 $result = $progress | Where-Object { $_ -like '{*' } | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.event -eq 'result' } | Select-Object -Last 1
 if (!$result.toolchain_bin) { throw 'No toolchain bin returned.' }
 $env:Path = "$($result.toolchain_bin);$env:Path"
+# Run a standalone harness against the installed opt-in I/O trace.
+if (Test-Path (Join-Path $Framework 'runtime/src/wcw_resource_io_trace.h')) {
+    & python (Join-Path $PSScriptRoot 'tools/test_resource_io_trace.py') $Framework clang
+    if ($LASTEXITCODE -ne 0) { throw 'Resource trace smoke test failed.' }
+}
 $build = Join-Path $PSScriptRoot 'build-release'
 & python (Join-Path $PSScriptRoot 'tools/apply_resolution_limits.py') $Framework
 if ($LASTEXITCODE -ne 0) { throw 'Resolution compatibility patch failed.' }

@@ -6,6 +6,7 @@ GROUPS = {33: ("8006FFF8","80070268","80071520"), 34: ("80071E80","80071EDC","80
 HELPER = r'''
 #include <stdio.h>
 #include <stdlib.h>
+extern uint64_t s_frame_count;
 static void wcw_resource_trace(CPUState *cpu, unsigned pc) {
     static int enabled = -1;
     if (enabled < 0) {
@@ -15,13 +16,13 @@ static void wcw_resource_trace(CPUState *cpu, unsigned pc) {
     if (!enabled) return;
     FILE *f = fopen("wcw-resource-trace.csv", "a");
     if (!f) return;
-    if (ftell(f)==0) fputs("pc,ra,a0,a1,a2,a3,v0,s0,s1,callback\n",f);
+    if (ftell(f)==0) fputs("pc,ra,a0,a1,a2,a3,v0,s0,s1,callback,frame\n",f);
     unsigned cb=0;
     if (cpu->read_word) cb=cpu->read_word(0x80091C80u);
-    fprintf(f,"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\n",
+    fprintf(f,"%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%llu\n",
         pc,(unsigned)cpu->gpr[31],(unsigned)cpu->gpr[4],
         (unsigned)cpu->gpr[5],(unsigned)cpu->gpr[6],(unsigned)cpu->gpr[7],
-        (unsigned)cpu->gpr[2],(unsigned)cpu->gpr[16],(unsigned)cpu->gpr[17],cb);
+        (unsigned)cpu->gpr[2],(unsigned)cpu->gpr[16],(unsigned)cpu->gpr[17],cb,(unsigned long long)s_frame_count);
     fclose(f);
 }
 '''
@@ -30,6 +31,10 @@ for shard, addresses in GROUPS.items():
     p = Path(f"generated/SLUS_012.74_full_{shard:02d}.c")
     s = p.read_text(encoding="utf-8")
     if "static void wcw_resource_trace(" in s:
+        if r"callback,frame\n" not in s or any(
+            s.count(f"wcw_resource_trace(cpu, 0x{pc}u);") != 1 for pc in addresses
+        ):
+            raise RuntimeError(f"{p}: partially installed resource trace")
         continue
     anchor = '#include "SLUS_012.74_decls.h"'
     assert s.count(anchor)==1

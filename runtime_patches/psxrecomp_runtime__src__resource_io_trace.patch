@@ -1,0 +1,238 @@
+diff --git a/runtime/src/cdrom.c b/runtime/src/cdrom.c
+index de47239..e94ccb6 100644
+--- a/runtime/src/cdrom.c
++++ b/runtime/src/cdrom.c
+@@ -11,6 +11,7 @@
+  */
+ 
+ #include "cdrom.h"
++#include "wcw_resource_io_trace.h"
+ #include "cdrom_irq.h"
+ #include "cdrom_lid.h"
+ #include "dma.h"
+@@ -1441,6 +1442,7 @@ static int read_sector_at(int min, int sec, int sect) {
+     uint8_t user_data[SECTOR_SIZE];
+     uint8_t raw_data[RAW_SECTOR_SIZE];
+     int have_raw = 0;
++    unsigned read_status = 0; /* 0: no backing data, 1: cooked, 2: raw */
+     CDROMSectorDelivery delivery;
+     const uint8_t *history_bytes = user_data;
+     int history_size = SECTOR_SIZE;
+@@ -1448,9 +1450,12 @@ static int read_sector_at(int min, int sec, int sect) {
+     if (iso_handle) {
+         have_raw = iso_read_raw_sector(iso_handle, lba, raw_data, RAW_SECTOR_SIZE);
+         if (have_raw) {
++            read_status = 2;
+             memcpy(user_data, raw_data + RAW_USER_DATA_OFFSET, SECTOR_SIZE);
+         } else if (!iso_read_sector(iso_handle, lba, user_data, SECTOR_SIZE)) {
+             memset(user_data, 0, sizeof(user_data));
++        } else {
++            read_status = 1;
+         }
+         if (subq_replacements_active) update_last_valid_subq((uint32_t)lba);
+     } else {
+@@ -1530,6 +1535,9 @@ static int read_sector_at(int min, int sec, int sect) {
+     last_sector_xa_coding = delivery.xa_coding;
+     record_sector_history(lba, history_size, mode_reg, have_raw,
+                           history_bytes, &delivery);
++    wcw_io_trace("CD_SECTOR", g_debug_last_store_pc, (uint32_t)lba,
++                 read_status, delivery.data_delivered, (uint32_t)last_sector_size,
++                 mode_reg, delivery.xa_file, delivery.xa_channel, delivery.xa_submode);
+     trace_cdrom('S', 0, (uint32_t)lba, 0);
+     if (!delivery.data_delivered) {
+         trace_cdrom('s', 0,
+diff --git a/runtime/src/dma.c b/runtime/src/dma.c
+index b60d8ad..776d2e5 100644
+--- a/runtime/src/dma.c
++++ b/runtime/src/dma.c
+@@ -13,6 +13,7 @@
+  */
+ 
+ #include "dma.h"
++#include "wcw_resource_io_trace.h"
+ #include "cdrom.h"
+ #include "crash_trace.h"
+ #include "dirty_ram_interp.h"
+@@ -292,6 +293,11 @@ static void start_cdrom_dma_capture(uint32_t requested_words) {
+     cdrom_dma_active_entry.sector_available_start =
+         (uint8_t)(s.sector_available ? 1 : 0);
+     cdrom_dma_history_active = 1;
++    wcw_io_trace("CD_DMA_BEGIN", cdrom_dma_active_entry.pc,
++                 (uint32_t)cdrom_dma_active_entry.seq, cdrom_dma_active_entry.start_addr,
++                 requested_words, (uint32_t)cdrom_dma_active_entry.lba,
++                 cdrom_dma_active_entry.sector_size, cdrom_dma_active_entry.sector_read_pos_start,
++                 cdrom_dma_active_entry.chcr, cdrom_dma_active_entry.sector_available_start);
+ }
+ 
+ static void record_cdrom_dma_word(uint32_t word) {
+@@ -327,6 +333,11 @@ static void finish_cdrom_dma_capture(uint32_t final_addr, uint8_t completed) {
+     cdrom_dma_active_entry.sector_available_end =
+         (uint8_t)(s.sector_available ? 1 : 0);
+     cdrom_dma_active_entry.completed = completed ? 1 : 0;
++    wcw_io_trace("CD_DMA_END", cdrom_dma_active_entry.pc,
++                 (uint32_t)cdrom_dma_active_entry.seq, cdrom_dma_active_entry.start_addr,
++                 cdrom_dma_active_entry.final_addr, cdrom_dma_active_entry.moved_words,
++                 (uint32_t)s.last_sector_lba, cdrom_dma_active_entry.sector_read_pos_end,
++                 cdrom_dma_active_entry.completed, cdrom_dma_active_entry.requested_words);
+ 
+     cdrom_dma_history[
+         cdrom_dma_active_entry.seq % DMA_CDROM_HISTORY_CAP] =
+@@ -547,6 +558,8 @@ int dma_host_cdrom_write(uint32_t dest, const uint8_t *src, uint32_t bytes, int
+         psx_write_word(addr + i, word);
+     }
+     dirty_ram_mark_executable_range(addr, bytes);
++    wcw_io_trace("CD_HOST_DMA", g_debug_last_store_pc, (uint32_t)lba,
++                 addr, bytes, 0, 0, 0, 0, 0);
+     if (capture) {
+         if (lba >= 0) cd_dma_log_push(lba, addr, bytes);
+         extern uint8_t *memory_get_ram_ptr(void);
+diff --git a/runtime/src/gpu.c b/runtime/src/gpu.c
+index f351bfb..94edf64 100644
+--- a/runtime/src/gpu.c
++++ b/runtime/src/gpu.c
+@@ -11,6 +11,7 @@
+  */
+ 
+ #include "gpu.h"
++#include "wcw_resource_io_trace.h"
+ #include "gpu_gl_renderer.h"
+ #include "mod_texture_banks.h"
+ #include "display_scanout.h"
+@@ -3155,6 +3156,8 @@ static void gp0_commit_cpu_to_vram(void) {
+                      ((vram_write_x + col) & 1023u)];
+     gr_vram_transfer_in(vram_write_x, vram_write_y,
+                         vram_write_w, vram_write_h, vram_write_pixels);
++    wcw_io_trace("VRAM_UPLOAD_END", g_debug_last_store_pc, vram_write_x, vram_write_y,
++                 vram_write_w, vram_write_h, gp0_cmd_source_addr, 0, 0, 0);
+     depth24_note_upload(vram_write_x, vram_write_w);
+     gp0_state = GP0_IDLE;
+     vram_write_remaining = 0;
+@@ -3747,6 +3750,8 @@ uint32_t gpu_read_gpuread(void) {
+             if (++vram_read_row == vram_read_h) {
+                 /* Transfer complete */
+                 vram_read_active = 0;
++                wcw_io_trace("VRAM_READ_END", g_debug_last_store_pc, vram_read_x, vram_read_y,
++                             vram_read_w, vram_read_h, 0, 0, 0, 0);
+                 break;
+             }
+         }
+@@ -5713,6 +5718,11 @@ static void gp0_exec_cpu_to_vram(void) {
+     vram_write_w = (w == 0) ? 0x400 : (uint16_t)w;
+     vram_write_h = (h == 0) ? 0x200 : (uint16_t)h;
+     gr_vram_upload_begin(vram_write_x, vram_write_y, vram_write_w, vram_write_h);
++    wcw_io_trace("VRAM_UPLOAD_BEGIN", g_debug_last_store_pc, vram_write_x, vram_write_y,
++                 vram_write_w, vram_write_h, gp0_cmd_source_addr,
++                 debug_cpu_ptr ? debug_cpu_ptr->gpr[18] : 0,
++                 debug_cpu_ptr ? debug_cpu_ptr->gpr[5] : 0,
++                 debug_cpu_ptr ? debug_cpu_ptr->gpr[31] : 0);
+ 
+     /* A full history retains old uploads; later transfers must not append
+      * to the last slot and overflow its diagnostic word counter. */
+@@ -5808,6 +5818,8 @@ static void gp0_exec_vram_to_cpu(void) {
+     uint32_t h = (gp0_cmd_buf[2] >> 16) & 0x1FFu;
+     vram_read_w = (w == 0) ? 0x400 : (uint16_t)w;
+     vram_read_h = (h == 0) ? 0x200 : (uint16_t)h;
++    wcw_io_trace("VRAM_READ_BEGIN", g_debug_last_store_pc, vram_read_x, vram_read_y,
++                 vram_read_w, vram_read_h, gp0_cmd_source_addr, 0, 0, 0);
+ 
+     /* Record for debug */
+     {
+@@ -6835,6 +6847,8 @@ static void gp0_dispatch_command(uint8_t opcode) {
+             if (w == 0) w = 0x400;
+             if (h == 0) h = 0x200;
+             gr_copy_rect(src_x, src_y, dst_x, dst_y, w, h);
++            wcw_io_trace("VRAM_COPY", g_debug_last_store_pc, src_x, src_y,
++                         dst_x, dst_y, w, h, gp0_cmd_source_addr, 0);
+             break;
+         }
+ 
+diff --git a/runtime/src/memory.c b/runtime/src/memory.c
+index 9a8307f..a1a4350 100644
+--- a/runtime/src/memory.c
++++ b/runtime/src/memory.c
+@@ -9,6 +9,7 @@
+  */
+ 
+ #include "cpu_state.h"
++#include "wcw_resource_io_trace.h"
+ #include "cdrom.h"
+ #include "crash_trace.h"
+ #include "dma.h"
+@@ -2028,6 +2029,11 @@ static void psx_write_word_raw(uint32_t addr, uint32_t val) {
+ #ifndef PSX_NO_DEBUG_TOOLS
+         debug_server_trace_write_check(phys, read_ram_word(phys), val, 4);
+ #endif
++        /* Observe only actual RAM stores overlapping the selected pointer. */
++        if (phys < 0x91C84u && phys + 4u > 0x91C80u && wcw_io_trace_enabled())
++            wcw_io_trace("CALLBACK_STORE", effective_store_pc(), phys, 4, val,
++                         read_ram_word(0x91C80u), (uint32_t)g_dma_exec_depth,
++                         (uint32_t)g_host_store_depth, 0, 0);
+         parity_trace_note_write(phys, 4, effective_store_pc());
+         card_data_writes_check(phys, val, 4);
+         dirty_ram_mark_kernel_write(phys);
+@@ -2161,6 +2167,11 @@ static void psx_write_half_raw(uint32_t addr, uint16_t val) {
+ #ifndef PSX_NO_DEBUG_TOOLS
+         debug_server_trace_write_check(phys, (uint32_t)read_ram_half(phys), (uint32_t)val, 2);
+ #endif
++        /* Observe only actual RAM stores overlapping the selected pointer. */
++        if (phys < 0x91C84u && phys + 2u > 0x91C80u && wcw_io_trace_enabled())
++            wcw_io_trace("CALLBACK_STORE", effective_store_pc(), phys, 2, val,
++                         read_ram_word(0x91C80u), (uint32_t)g_dma_exec_depth,
++                         (uint32_t)g_host_store_depth, 0, 0);
+         parity_trace_note_write(phys, 2, effective_store_pc());
+         card_data_writes_check(phys, (uint32_t)val, 2);
+         dirty_ram_mark_kernel_write(phys);
+@@ -2524,6 +2535,11 @@ static void psx_write_byte_raw(uint32_t addr, uint8_t val) {
+ #ifndef PSX_NO_DEBUG_TOOLS
+         debug_server_trace_write_check(phys, (uint32_t)ram[phys], (uint32_t)val, 1);
+ #endif
++        /* Observe only actual RAM stores overlapping the selected pointer. */
++        if (phys < 0x91C84u && phys + 1u > 0x91C80u && wcw_io_trace_enabled())
++            wcw_io_trace("CALLBACK_STORE", effective_store_pc(), phys, 1, val,
++                         read_ram_word(0x91C80u), (uint32_t)g_dma_exec_depth,
++                         (uint32_t)g_host_store_depth, 0, 0);
+         parity_trace_note_write(phys, 1, effective_store_pc());
+         card_data_writes_check(phys, (uint32_t)val, 1);
+         dirty_ram_mark_kernel_write(phys);
+diff --git a/runtime/src/wcw_resource_io_trace.h b/runtime/src/wcw_resource_io_trace.h
+new file mode 100644
+index 0000000..1f0e840
+--- /dev/null
++++ b/runtime/src/wcw_resource_io_trace.h
+@@ -0,0 +1,36 @@
++#ifndef WCW_RESOURCE_IO_TRACE_H
++#define WCW_RESOURCE_IO_TRACE_H
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++
++/* Shared event format; no guest payload, no writes to guest state. */
++extern uint64_t s_frame_count;
++extern uint32_t g_debug_last_store_pc;
++extern uint32_t g_debug_current_func_addr;
++
++static inline int wcw_io_trace_enabled(void) {
++    static int enabled = -1;
++    if (enabled < 0) {
++        const char *v = getenv("WCW_RESOURCE_TRACE");
++        enabled = v && v[0] == '1' && v[1] == '\0';
++    }
++    return enabled;
++}
++
++static inline void wcw_io_trace(const char *event, uint32_t pc,
++                                uint32_t a, uint32_t b, uint32_t c, uint32_t d,
++                                uint32_t e, uint32_t f, uint32_t g, uint32_t h) {
++    if (!wcw_io_trace_enabled()) return;
++    FILE *out = fopen("wcw-resource-io-trace.csv", "a");
++    if (!out) return;
++    if (ftell(out) == 0)
++        fputs("event,frame,pc,func,a,b,c,d,e,f,g,h\n", out);
++    fprintf(out, "%s,%llu,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\n",
++            event, (unsigned long long)s_frame_count, (unsigned)pc,
++            (unsigned)g_debug_current_func_addr, (unsigned)a, (unsigned)b,
++            (unsigned)c, (unsigned)d, (unsigned)e, (unsigned)f,
++            (unsigned)g, (unsigned)h);
++    fclose(out);
++}
++#endif

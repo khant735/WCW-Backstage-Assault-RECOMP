@@ -194,9 +194,13 @@ jobs:
           @'
           @echo off
           cd /d "%~dp0"
+          setlocal
           set "WCW_RESOURCE_TRACE=1"
-          if exist wcw-resource-trace.csv del wcw-resource-trace.csv
+          for %%F in (wcw-resource-trace.csv wcw-resource-io-trace.csv) do if exist "%%F" (
+              move "%%F" "%%F.%RANDOM%-%RANDOM%.bak" >nul || exit /b 1
+          )
           call Launch.cmd %*
+          exit /b %ERRORLEVEL%
           '@ | Set-Content dist/Launch_Resource_Trace.cmd -Encoding ascii
           if (Test-Path build-release/bios) { Copy-Item build-release/bios dist/bios -Recurse }
           if (Test-Path build-release/assets) { Copy-Item build-release/assets dist/assets -Recurse }
