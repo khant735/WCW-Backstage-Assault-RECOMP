@@ -25,14 +25,14 @@ Existing F8 Advanced Options entry: byte 0x80095EB7 bit 6, corresponding to 32-b
 | PC | Native operation |
 |---|---|
 | 0x80014854–0x80014860 | Read expanded CAW record +0x171, convert with FLUFF 0x800BD76C, store internal body ID at s1+0x481 |
-| 0x80014864–0x80014870 | Read expanded CAW record +0x174, convert with FLUFF 0x800E89F4, store internal hair group at s1+0x485 |
+| 0x80014864–0x80014870 | Read expanded CAW record +0x174, convert with FLUFF 0x800E89F4, store internal hair ID at s1+0x485 |
 | 0x80014874 | Read word at s4+0x51C |
 | 0x80014878–0x80014880 | Test mask 0x40000000; skip replacement if clear |
 | 0x80014888–0x80014898 | Read body ID; unsigned (ID-6) < 2 selects internal IDs 6 and 7 only |
 | 0x800148A0 | Store internal body ID 4 (SUPER HEAVY) |
-| 0x800148A8 | Store internal hair group 6 |
+| 0x800148A8 | Store internal hair ID 6 |
 
-The secondary field is not an additional body-size index: group_mapping.csv maps expanded appearance offset 0x174 to costume group 3 (HAIR STYLE); FLUFF's HAIR STYLE menu begins at 0x801034A4 and its conversion table is at 0x8010FB50. Menu hair choice 14 (SCRUFFY) resolves to native group 6. This establishes a hair geometry/group replacement, not a confirmed replacement of the original PUP hair texture or palette.
+The secondary field is not an additional body-size index: group_mapping.csv maps expanded appearance offset 0x174 to costume group 3 (HAIR STYLE); FLUFF's HAIR STYLE menu begins at 0x801034A4 and its conversion table is at 0x8010FB50. The lookup table is a classification used for special cases, not the returned hair index. Replaying every instruction of 0x800E89F4 including branch delay slots gives menu hair choice 7 (LONG) -> native hair ID 6. This establishes a native hair geometry selector replacement, not a confirmed replacement of the original PUP hair texture or palette.
 
 Equivalent runtime behavior:
 
@@ -41,7 +41,7 @@ Equivalent runtime behavior:
 if ((cheatWord & 0x40000000u) != 0 &&
     (nativeBodyId == 6 || nativeBodyId == 7)) {
     nativeBodyId = 4;
-    nativeHairGroup = 6;
+    nativeHairId = 6;
 }
 ```
 
@@ -60,4 +60,4 @@ python tools/audit_body_cheats.py FLUFF.OVR GAME.OVR SLUS_012.74
 python tools/audit_body_cheats.py FLUFF.OVR GAME.OVR generated/SLUS_012.74_full_00.c
 ```
 
-An optional --presets path accepts an extracted 256 x 246-byte table. Tested locally against both raw overlays and the available generated C, with 1,024 combinations of all 256 possible runtime selector bytes and four flag configurations (off, Large Women, Tiny, both). All passed. The cheat-body opcode slice was replayed with MIPS branch delay slots; the Tiny Mode opcode sequence and fixed-point multiply implementation were checked statically. This is not a live gameplay/rendering test and does not claim all mesh, skin, hair or animation reconstruction is complete.
+An optional --presets path accepts an extracted 256 x 246-byte table. Tested locally against both raw overlays and the available generated C, with 1,024 combinations of all 256 possible runtime selector bytes and four flag configurations (off, Large Women, Tiny, both). All passed; the separate hair converter was also replayed for all 32 menu choices. The cheat-body opcode slice was replayed with MIPS branch delay slots; the Tiny Mode opcode sequence and fixed-point multiply implementation were checked statically. This is not a live gameplay/rendering test and does not claim all mesh, skin, hair or animation reconstruction is complete.
