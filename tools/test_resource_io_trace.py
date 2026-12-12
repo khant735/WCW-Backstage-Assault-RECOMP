@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent
-groups = {33: ("8006FFF8", "80070268", "80071520"),
+groups = {33: ("8006FFF8", "80070268", "80071520", "800716B4"),
           34: ("80071E80", "80071EDC", "80071F08", "80071F2C", "80071FB8")}
 framework = Path(sys.argv[1]).resolve()
 compiler = sys.argv[2] if len(sys.argv) > 2 else "clang"
@@ -23,7 +23,7 @@ def check():
         generated.mkdir()
         (generated / "SLUS_012.74_decls.h").write_text(
             "#include <stdint.h>\n"
-            "typedef struct { uint32_t gpr[32]; uint32_t (*read_word)(uint32_t); } CPUState;\n",
+            "typedef struct { uint32_t gpr[32]; uint32_t (*read_word)(uint32_t); uint8_t (*read_byte)(uint32_t); } CPUState;\n",
             encoding="utf-8",
         )
         shards = []
@@ -35,7 +35,7 @@ def check():
             for pc in addresses:
                 signature = f"void test_{pc}(CPUState *cpu)"
                 prototypes.append(signature + ";")
-                calls.append(f"test_{pc}(&cpu);")
+                calls.append(("cpu.gpr[20]=0x80001000u; cpu.gpr[21]=0x80001004u; " if pc == "800716B4" else "") + f"test_{pc}(&cpu);")
                 body += f"""{signature} {{
 #ifdef PSX_ENABLE_BLOCK_CYCLES
     if (psx_slice_block(cpu, 0x{pc}u, 2u, 0)) return;
@@ -79,7 +79,7 @@ def check():
             else:
                 env["WCW_RESOURCE_TRACE"] = value
             subprocess.run([str(exe)], cwd=root, env=env, check=True)
-            assert not resource.exists() and not io.exists(), f"unexpected logs with {value!r}"
+            assert not resource.exists() and not io.exists() and not (root / "wcw-member-trace.csv").exists(), f"unexpected logs with {value!r}"
 
         env = os.environ.copy()
         env["WCW_RESOURCE_TRACE"] = "1"
@@ -88,10 +88,15 @@ def check():
             subprocess.run([str(exe)], cwd=root, env=env, check=True)
         with resource.open(newline="") as f:
             rows = list(csv.DictReader(f))
-        expected = [pc for group in groups.values() for pc in group] * 2
+        expected = [pc for group in groups.values() for pc in group if pc != "800716B4"] * 2
         assert [r["pc"] for r in rows] == expected, rows
         assert all(r["ra"] == "80001234" and r["callback"] == "ABCDEFFF"
                    and r["frame"] == "123" and None not in r for r in rows)
+        with (root / "wcw-member-trace.csv").open(newline="") as f:
+            members = list(csv.DictReader(f))
+        assert len(members) == 2, members
+        assert all(r["caller"] == "80001234" and r["frame"] == "123"
+                   and r["offset"] == "0" and r["size"] == "0" and None not in r for r in members)
         with io.open(newline="") as f:
             rows = list(csv.DictReader(f))
         assert [r["event"] for r in rows] == ["CD_SECTOR", "VRAM_COPY"] * 2, rows
@@ -105,7 +110,7 @@ def check():
         before = [p.read_bytes() for p in shards]
         proc = subprocess.run([sys.executable, str(installer)], cwd=root, capture_output=True)
         assert proc.returncode != 0 and before == [p.read_bytes() for p in shards]
-        print("Resource trace tests PASS: disabled, enabled, CSV schema, eight sites, idempotence, mismatch guard")
+        print("Resource trace tests PASS: disabled, enabled, CSV schema, nine sites, member CSV, idempotence, mismatch guard")
 
 
 if __name__ == "__main__":
