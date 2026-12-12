@@ -196,7 +196,7 @@ jobs:
           cd /d "%~dp0"
           setlocal
           set "WCW_RESOURCE_TRACE=1"
-          for %%F in (wcw-resource-trace.csv wcw-resource-io-trace.csv) do if exist "%%F" (
+          for %%F in (wcw-resource-trace.csv wcw-resource-io-trace.csv wcw-member-trace.csv) do if exist "%%F" (
               move "%%F" "%%F.%RANDOM%-%RANDOM%.bak" >nul || exit /b 1
           )
           call Launch.cmd %*
