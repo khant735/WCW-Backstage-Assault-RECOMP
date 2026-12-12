@@ -8,6 +8,7 @@ import tempfile
 import shutil
 import shlex
 import subprocess
+from analyze_resource_trace import analyze, RESOURCE_HEADER
 
 root = Path(sys.argv[1]).resolve()
 selected = sys.argv[2] if len(sys.argv) > 2 else "gcc"
@@ -32,6 +33,13 @@ def read_rows(work):
         rows = list(csv.DictReader(f))
     assert rows and all(None not in r for r in rows)
     return rows
+
+def analyze_device_capture(work):
+    # The standalone device harness has no guest resource hooks. A header-only
+    # resource stream tests the production I/O rows independently.
+    resource = work / "synthetic-empty-resource.csv"
+    resource.write_text(",".join(RESOURCE_HEADER) + "\n", encoding="utf-8")
+    return analyze(resource, work / "wcw-resource-io-trace.csv", [])
 
 gpu = load("test_gpu_gp0_history_guard")
 # Add a synthetic C0 readback to the real GP0 command regression driver.
@@ -60,6 +68,10 @@ with tempfile.TemporaryDirectory() as td:
     assert all(int(r["c"],16)==2 and int(r["d"],16)==1 for r in rows[-2:])
     copy = next(r for r in rows if r["event"]=="VRAM_COPY")
     assert [int(copy[k],16) for k in "abcdef"]==[40,9,42,10,2,1]
+    report = analyze_device_capture(work)
+    assert report["transfer_status"] == {"vram_upload_paired":3,
+                                         "vram_upload_superseded_begin":1, "vram_read_paired":1}
+    assert report["totals"]["vram_copy_rect_words"] == 2
     print("PASS: actual GP0 upload, aborted upload, copy, readback; identical GPU snapshot/VRAM with trace on/off")
 mem = load("test_memory_debug_trace_guard")
 extra = """
@@ -85,6 +97,8 @@ with tempfile.TemporaryDirectory() as td:
     assert len(rows)==3 and all(r["event"]=="CALLBACK_STORE" for r in rows)
     assert [int(r["b"],16) for r in rows]==[4,2,1]
     assert [int(r["d"],16) for r in rows]==[0,0x12345678,0xABCD5678]
+    report = analyze_device_capture(work)
+    assert report["callback_store_widths"] == {"4":1,"2":1,"1":1}
     print("PASS: actual RAM 32/16/8-bit callback writes via aliased addresses; adjacent write excluded; identical RAM results with trace on/off")
 
 # Exercise the actual CD-ROM and DMA capture functions with a synthetic backing.
@@ -187,4 +201,8 @@ with tempfile.TemporaryDirectory() as td:
     assert [int(rows[5][k],16) for k in "abcdefgh"] == [0,0x12340,0x12348,2,3,0,1,2]
     assert [int(rows[7][k],16) for k in "abcdefgh"] == [1,0x12400,0x12404,1,3,0,0,3]
     assert [int(rows[8][k],16) for k in "abc"] == [55,0x1C0000,8]
+    report = analyze_device_capture(work)
+    assert report["transfer_status"] == {"cd_dma_paired_completed":1,"cd_dma_paired_incomplete":1}
+    assert report["totals"]["cd_dma_moved_bytes"] == 12
+    assert report["totals"]["host_dma_bytes"] == 8
     print("PASS: actual CD sector paths, complete/cancelled DMA observations and valid host DMA; invalid host DMA excluded")

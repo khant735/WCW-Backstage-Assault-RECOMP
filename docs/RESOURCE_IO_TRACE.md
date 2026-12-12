@@ -68,3 +68,44 @@ the 8/16/32-bit callback stores including RAM aliases and excludes adjacent
 stores; checks raw/cooked/unavailable sector backing, DMA start/completion and
 cancellation, and a host DMA copy; and compares observed results with tracing
 enabled and disabled. It does not run the commercial game or prove visual correctness.
+
+## Analyze a gameplay capture
+
+Keep both CSV files from the **same run**. From a checkout of this repository,
+run the following (adjust the two log paths if the capture is elsewhere):
+
+```bat
+python tools/analyze_resource_trace.py --resource wcw-resource-trace.csv --io wcw-resource-io-trace.csv --filelist Filelist.txt --json resource-summary.json --frames resource-frames.csv
+```
+
+No game binary, assets, or Python packages are needed. The JSON report contains
+counts for each resource PC and I/O event, backing-read/delivery status, CD DMA
+and host-copy byte totals, VRAM transfer rectangle sizes in 16-bit words,
+callback store widths, paired/incomplete/unpaired transfers and bounded examples
+of each status. The frame CSV contains the resource PCs, I/O event counts,
+root-file observations and candidates, and resource-hook callback snapshots for
+each observed frame. Count fields in the frame CSV are JSON dictionaries.
+
+The optional `--filelist` accepts the repository's expanded disc index or a
+standalone `disc_root.csv`. A logical sector maps to a root extent using
+`ceil(size_bytes / 2048)`; unmapped LBAs may belong to excluded files, gaps or
+other disc data. DMA/host roots label only logged LBA observations, not all
+transferred bytes. The summary includes partial DMA byte counts reported by
+end events; do not add host and device bytes as a unique-byte total. Frames
+are aligned without assigning an order across the two streams.
+
+The analyzer rejects malformed rows and decreasing frame counters. It warns
+about duplicate headers (from older builds) and empty logs. A frame counter
+alone cannot detect all concatenated sessions; the launcher backups should
+therefore be kept separate. Unpaired begins can indicate resets, interruption,
+or capture boundaries rather than a failed game operation.
+
+Run the offline regression suite with:
+
+```bat
+python tools/test_resource_trace_analysis.py
+```
+
+The optional device-level regression suite above also feeds real runtime
+harness I/O rows through the analyzer, without claiming that synthetic commands
+are gameplay captures.
