@@ -1,0 +1,226 @@
+{
+  "caw_psx_sector_overlap_only": {
+    "indexed_members": 1622,
+    "members_with_all_extent_sectors_observed": 650,
+    "members_with_any_delivered_sector_overlap": 680
+  },
+  "indexed_direct_members": 3041,
+  "input_sha256": {
+    "io": "14adab39a2ed94c818525b4dd7dec91a03ea0d56aace3c1dcb42cca73bae8b88",
+    "resource": "e008fdf0e7d78a5bc22ac38895777a283ec941992db5c99d7c9244c7efab39ab"
+  },
+  "limitations": [
+    "Unique candidate among indexed direct members, not proof of payload identity.",
+    "Delivered sector reads may include read-ahead; only same-frame windows, not exact cross-log order.",
+    "Matching free call concerns source allocation, not residency of copied/decoded resources.",
+    "Nested and packed data offsets require separate native evidence."
+  ],
+  "paired_loads": 248,
+  "verified_caw": {
+    "filename_addresses": {
+      "800BA388": "cawbin.big",
+      "800BA394": "cawhead.bin",
+      "800BA3A0": "cawgroup.bin",
+      "800BA3B0": "cawcolor.bin",
+      "800BA3D8": "cawcobin.big"
+    },
+    "nested_costume_offset": 7392,
+    "root_member_offset": 111968,
+    "root_member_size": 16214,
+    "sessions": [
+      {
+        "all_four_named_lookups": true,
+        "free_frame": 8743,
+        "free_ra": "800ED614",
+        "load_frame": 2962,
+        "lookups": [
+          {
+            "frame": 2966,
+            "name": "cawhead.bin",
+            "parent_ram": "8016E678"
+          },
+          {
+            "frame": 2966,
+            "name": "cawgroup.bin",
+            "parent_ram": "8016E678"
+          },
+          {
+            "frame": 2966,
+            "name": "cawcolor.bin",
+            "parent_ram": "8016E678"
+          },
+          {
+            "frame": 2966,
+            "name": "cawcobin.big",
+            "parent_ram": "8016E678"
+          }
+        ],
+        "post_frame": 2966,
+        "preset_lookups": [
+          {
+            "archive_ram": "80170358",
+            "frame": 2973,
+            "name": "cawco030.bin",
+            "ordinal": 30,
+            "stored_bytes": 92
+          }
+        ],
+        "ram": "8016E678",
+        "stored_bytes": 16214
+      },
+      {
+        "all_four_named_lookups": true,
+        "free_frame": 9451,
+        "free_ra": "800ED614",
+        "load_frame": 9033,
+        "lookups": [
+          {
+            "frame": 9038,
+            "name": "cawhead.bin",
+            "parent_ram": "8016E678"
+          },
+          {
+            "frame": 9038,
+            "name": "cawgroup.bin",
+            "parent_ram": "8016E678"
+          },
+          {
+            "frame": 9038,
+            "name": "cawcolor.bin",
+            "parent_ram": "8016E678"
+          },
+          {
+            "frame": 9038,
+            "name": "cawcobin.big",
+            "parent_ram": "8016E678"
+          }
+        ],
+        "post_frame": 9038,
+        "preset_lookups": [
+          {
+            "archive_ram": "80170358",
+            "frame": 9355,
+            "name": "cawco017.bin",
+            "ordinal": 17,
+            "stored_bytes": 185
+          }
+        ],
+        "ram": "8016E678",
+        "stored_bytes": 16214
+      },
+      {
+        "all_four_named_lookups": true,
+        "free_frame": 15037,
+        "free_ra": "800ED614",
+        "load_frame": 14809,
+        "lookups": [
+          {
+            "frame": 14814,
+            "name": "cawhead.bin",
+            "parent_ram": "8016E678"
+          },
+          {
+            "frame": 14814,
+            "name": "cawgroup.bin",
+            "parent_ram": "8016E678"
+          },
+          {
+            "frame": 14814,
+            "name": "cawcolor.bin",
+            "parent_ram": "8016E678"
+          },
+          {
+            "frame": 14814,
+            "name": "cawcobin.big",
+            "parent_ram": "8016E678"
+          }
+        ],
+        "post_frame": 14814,
+        "preset_lookups": [],
+        "ram": "8016E678",
+        "stored_bytes": 16214
+      },
+      {
+        "all_four_named_lookups": true,
+        "free_frame": 16806,
+        "free_ra": "800ED614",
+        "load_frame": 16662,
+        "lookups": [
+          {
+            "frame": 16667,
+            "name": "cawhead.bin",
+            "parent_ram": "80165EC8"
+          },
+          {
+            "frame": 16667,
+            "name": "cawgroup.bin",
+            "parent_ram": "80165EC8"
+          },
+          {
+            "frame": 16667,
+            "name": "cawcolor.bin",
+            "parent_ram": "80165EC8"
+          },
+          {
+            "frame": 16667,
+            "name": "cawcobin.big",
+            "parent_ram": "80165EC8"
+          }
+        ],
+        "post_frame": 16667,
+        "preset_lookups": [
+          {
+            "archive_ram": "80167BA8",
+            "frame": 16675,
+            "name": "cawco030.bin",
+            "ordinal": 30,
+            "stored_bytes": 92
+          }
+        ],
+        "ram": "80165EC8",
+        "stored_bytes": 16214
+      },
+      {
+        "all_four_named_lookups": true,
+        "free_frame": 41617,
+        "free_ra": "800ED614",
+        "load_frame": 41541,
+        "lookups": [
+          {
+            "frame": 41546,
+            "name": "cawhead.bin",
+            "parent_ram": "80166118"
+          },
+          {
+            "frame": 41546,
+            "name": "cawgroup.bin",
+            "parent_ram": "80166118"
+          },
+          {
+            "frame": 41546,
+            "name": "cawcolor.bin",
+            "parent_ram": "80166118"
+          },
+          {
+            "frame": 41546,
+            "name": "cawcobin.big",
+            "parent_ram": "80166118"
+          }
+        ],
+        "post_frame": 41546,
+        "preset_lookups": [
+          {
+            "archive_ram": "80167DF8",
+            "frame": 41554,
+            "name": "cawco030.bin",
+            "ordinal": 30,
+            "stored_bytes": 92
+          }
+        ],
+        "ram": "80166118",
+        "stored_bytes": 16214
+      }
+    ]
+  },
+  "warnings": {}
+}
