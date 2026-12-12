@@ -59,8 +59,9 @@ def walk(code, start, stop, regs, memory=None):
             r[rt] = r[rs]&imm
         elif op == 15:
             r[rt] = imm<<16
-        elif op in (35,36):
-            r[rt] = mem[(r[rs]+signed)&MASK]
+        elif op in (32,35,36):
+            value = mem[(r[rs]+signed)&MASK]
+            r[rt] = ((value-256)&MASK) if op==32 and value&128 else value
         elif op == 40:
             mem[(r[rs]+signed)&MASK] = r[rt]&255
         else:
@@ -109,14 +110,17 @@ def main():
         remap.append(regs[2])
         print(f"{i}: {labels[i]} -> native {regs[2]}")
     assert remap==[5,3,1,2,4,7,6]
-    # The second runtime field is mapped from CAW group 3 (HAIR STYLE).
+    # Secondary field is a hair ID, not the lookup table classification.
     hair_label=fw(0x801034A4)
     assert fluff[hair_label-BASE:].split(b"\0",1)[0]==b"HAIR STYLE"
-    scruffy=fw(0x801034A8+14*4)
-    assert fluff[scruffy-BASE:].split(b"\0",1)[0]==b"SCRUFFY"
-    assert fluff[0x8010FB50-BASE+13]==6
+    hair_mem={0x8010FB50+i:fluff[0x8010FB50-BASE+i] for i in range(31)}
+    hair_ids=[walk(fw,0x800E89F4,0xDEAD0000,{4:i,31:0xDEAD0000},hair_mem)[0][2]
+              for i in range(32)]
+    assert hair_ids==[0,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,0,2,0,0,0,20,21,22,23,24,25,26,27,28,29,20]
+    long_hair=fw(0x801034A8+7*4)
+    assert fluff[long_hair-BASE:].split(b"\0",1)[0]==b"LONG"
     assert rw(0x80014864)==0x92040174 and rw(0x80014870)==0xA2220485
-    print("Secondary field: hair style native group 6 (SCRUFFY) PASS")
+    print("Secondary field: hair selector conversion (32 cases); native ID 6 = menu LONG PASS")
     if a.presets:
         from collections import Counter
         presets=a.presets.read_bytes()
