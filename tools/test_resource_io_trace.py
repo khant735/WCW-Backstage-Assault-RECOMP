@@ -89,12 +89,12 @@ def check():
         with resource.open(newline="") as f:
             rows = list(csv.DictReader(f))
         expected = [pc for group in groups.values() for pc in group] * 2
-        assert [r["pc"] for r in rows] == expected
+        assert [r["pc"] for r in rows] == expected, rows
         assert all(r["ra"] == "80001234" and r["callback"] == "ABCDEFFF"
                    and r["frame"] == "123" and None not in r for r in rows)
         with io.open(newline="") as f:
             rows = list(csv.DictReader(f))
-        assert [r["event"] for r in rows] == ["CD_SECTOR", "VRAM_COPY"] * 2
+        assert [r["event"] for r in rows] == ["CD_SECTOR", "VRAM_COPY"] * 2, rows
         assert all(r["frame"] == "123" and r["func"] == "87654321"
                    and None not in r for r in rows)
         assert rows[0]["pc"] == "12345678" and rows[0]["a"] == "00000001"

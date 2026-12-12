@@ -58,3 +58,12 @@ builds the executable. The test runs the emitters in fresh temporary directories
 verifies tracing stays disabled unless the value is exactly 1, checks both CSV
 schemas and all eight hook addresses, and verifies idempotence and rejection
 of mismatched sources. Gameplay capture remains a separate validation step.
+
+For additional local device-level regression testing, run
+`python tools/test_resource_io_device_hooks.py <patched-framework> gcc`.
+This uses the pinned framework's own GPU and memory regression harnesses on
+the production runtime source (with synthetic commands and renderer stubs).
+It checks completed and aborted uploads, VRAM copies and readbacks; verifies
+the 8/16/32-bit callback stores including RAM aliases and excludes adjacent
+stores; and compares GPU state snapshots and RAM results with tracing enabled
+and disabled. It does not run the commercial game or prove visual correctness.

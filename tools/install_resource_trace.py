@@ -16,6 +16,7 @@ static void wcw_resource_trace(CPUState *cpu, unsigned pc) {
     if (!enabled) return;
     FILE *f = fopen("wcw-resource-trace.csv", "a");
     if (!f) return;
+    if (fseek(f,0,SEEK_END)!=0) { fclose(f); return; }
     if (ftell(f)==0) fputs("pc,ra,a0,a1,a2,a3,v0,s0,s1,callback,frame\n",f);
     unsigned cb=0;
     if (cpu->read_word) cb=cpu->read_word(0x80091C80u);
@@ -48,3 +49,4 @@ for shard, addresses in GROUPS.items():
 for p,s in pending.items():
     p.write_text(s,encoding="utf-8")
     print("Instrumented",p)
+

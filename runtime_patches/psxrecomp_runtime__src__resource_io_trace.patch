@@ -196,10 +196,10 @@ index 9a8307f..a1a4350 100644
          dirty_ram_mark_kernel_write(phys);
 diff --git a/runtime/src/wcw_resource_io_trace.h b/runtime/src/wcw_resource_io_trace.h
 new file mode 100644
-index 0000000..1f0e840
+index 0000000..1f52d33
 --- /dev/null
 +++ b/runtime/src/wcw_resource_io_trace.h
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,38 @@
 +#ifndef WCW_RESOURCE_IO_TRACE_H
 +#define WCW_RESOURCE_IO_TRACE_H
 +#include <stdint.h>
@@ -226,6 +226,8 @@ index 0000000..1f0e840
 +    if (!wcw_io_trace_enabled()) return;
 +    FILE *out = fopen("wcw-resource-io-trace.csv", "a");
 +    if (!out) return;
++    /* The Windows CRT can open append streams positioned at the start. */
++    if (fseek(out, 0, SEEK_END) != 0) { fclose(out); return; }
 +    if (ftell(out) == 0)
 +        fputs("event,frame,pc,func,a,b,c,d,e,f,g,h\n", out);
 +    fprintf(out, "%s,%llu,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X,%08X\n",
