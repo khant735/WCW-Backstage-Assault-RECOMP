@@ -65,5 +65,6 @@ This uses the pinned framework's own GPU and memory regression harnesses on
 the production runtime source (with synthetic commands and renderer stubs).
 It checks completed and aborted uploads, VRAM copies and readbacks; verifies
 the 8/16/32-bit callback stores including RAM aliases and excludes adjacent
-stores; and compares GPU state snapshots and RAM results with tracing enabled
-and disabled. It does not run the commercial game or prove visual correctness.
+stores; checks raw/cooked/unavailable sector backing, DMA start/completion and
+cancellation, and a host DMA copy; and compares observed results with tracing
+enabled and disabled. It does not run the commercial game or prove visual correctness.
