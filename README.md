@@ -225,6 +225,28 @@ These are reference sheets for frontend asset research. Duplicate copies are omi
 
 Long-term research explores PS1–PS3-style model quality and potentially higher rendering resolutions. The current F8 utility offers presets from 240p to 2160p; 16K (15,360 × 8,640) is a concept, not a supported preset. Priorities include accurate original textures and palettes, model assembly, skeletal rigging, individual animation repairs, improved collision detection and optional enhanced models. These features remain research and development goals.
 
+### Booker T — original vs. enhanced texture atlases (work in progress)
+
+The original PlayStation wrestler texture atlas is limited to **256 × 256** pixels. The following comparison shows the supplied original red and white costume atlases alongside the latest **1024 × 1024** experimental replacements developed in the [WCW Backstage Assault Save Editor](https://github.com/khant735/WCW-Backstage-Assault-Save-Editor). The higher-resolution artwork provides four times the resolution on each axis (16 times the pixel count) while retaining the original atlas layout and normalized UV mapping.
+
+| Costume | Original PS1 atlas (256 × 256) | Enhanced atlas (1024 × 1024) |
+| --- | --- | --- |
+| **Red flame attire** | <img src="docs/images/booker-t/original-red-256.png" width="256" alt="Original Booker T red costume texture atlas"> | <a href="https://raw.githubusercontent.com/khant735/WCW-Backstage-Assault-Save-Editor/0a2fa03f7cc52bd5689a5efcf28f76980c142f99/resources/texture-replacements/Booker-T/1024/Booker%20T%20Red.png"><img src="https://raw.githubusercontent.com/khant735/WCW-Backstage-Assault-Save-Editor/0a2fa03f7cc52bd5689a5efcf28f76980c142f99/resources/texture-replacements/Booker-T/1024/Booker%20T%20Red.png" width="256" alt="Enhanced Booker T red costume texture atlas"></a> |
+| **White flame attire** | <img src="docs/images/booker-t/original-white-256.png" width="256" alt="Original Booker T white costume texture atlas"> | <a href="https://raw.githubusercontent.com/khant735/WCW-Backstage-Assault-Save-Editor/0a2fa03f7cc52bd5689a5efcf28f76980c142f99/resources/texture-replacements/Booker-T/1024/Booker%20T%20White.png"><img src="https://raw.githubusercontent.com/khant735/WCW-Backstage-Assault-Save-Editor/0a2fa03f7cc52bd5689a5efcf28f76980c142f99/resources/texture-replacements/Booker-T/1024/Booker%20T%20White.png" width="256" alt="Enhanced Booker T white costume texture atlas"></a> |
+
+*Both enhanced atlases are displayed at the same size as the originals for a fair layout comparison. Select an enhanced atlas to view its full-resolution PNG.*
+
+**Costume and facial likeness improvements**
+
+- More accurate-looking red and white spandex/trousers with clearer yellow, red and black flame artwork, improved colour contrast, defined glove and wrist details, and more distinct boot straps and laces. The red attire no longer has the excessive dark red tint of the original atlas.
+- More natural skin tones with less of the original orange-brown cast, improved muscular shading, and higher-detail facial features.
+- Revised forehead shading, fuller cheek and chin definition, and a fuller, elongated moustache with turned-down ends; the chin remains clean-shaven rather than having a goatee.
+- A **white nasal breathing strip (nose tape)** has been added to the face texture to match Booker T's familiar period appearance and the detail in his larger menu graphic. The original 3D texture lacks this distinctive feature; the larger pin-up graphic can be seen in the [FE_PINUP.BIG frontend contact sheet](FE_PINUP_contact.png) (the red/yellow flame-glove portrait visually identified as `47.psh`).
+
+[Latest 1024 × 1024 texture atlases](https://github.com/khant735/WCW-Backstage-Assault-Save-Editor/tree/main/resources/texture-replacements/Booker-T/1024) · [Face close-up comparison](https://raw.githubusercontent.com/khant735/WCW-Backstage-Assault-Save-Editor/0a2fa03f7cc52bd5689a5efcf28f76980c142f99/resources/texture-replacements/Booker-T/face-preview-1024.png) · [Full-body OBJ previews](https://raw.githubusercontent.com/khant735/WCW-Backstage-Assault-Save-Editor/0a2fa03f7cc52bd5689a5efcf28f76980c142f99/resources/texture-replacements/Booker-T/preview-1024.png)
+
+**Development status:** These are experimental replacement textures, checked against the user-exported original OBJ models with their existing UV coordinates; they are not yet integrated into, or verified in, the native RECOMP game's renderer. The original model geometry is unchanged, so improvements to the physical shape of the head and longer hairstyles would require separate mesh work. Both the original atlases and enhanced replacements are shown for comparison.
+
 ### Wrestler visual evolution showcases
 
 **Vampiro**
