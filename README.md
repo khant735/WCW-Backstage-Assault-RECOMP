@@ -22,6 +22,35 @@ The linked development package contains both executables, but user testing found
 - **Experimental:** widescreen projection, host-side cheats and diagnostic tracing. Extended scene visibility, clipping, HUD and FMV compatibility require testing.
 - **Not implemented or verified:** right-stick manual camera, integration of host options into the original game menu, enhanced wrestler models, new match types and expanded roster. PGXP geometry correction and perspective texture options are disabled in the F8 interface pending verification.
 
+## Two-player gameplay engine — Vulkan prototype (14 December 2026)
+
+![Two wrestlers performing a linked move in the experimental native Vulkan renderer](docs/images/vulkan/WCW-Two-Wrestler-Vulkan-2026-12-14.gif)
+
+*Development recording: synchronized two-wrestler animation playback in the standalone native Vulkan roster/animation preview, apparently featuring Billy Kidman and Rey Mysterio Jr. The looping GIF is sampled at 20 FPS for presentation; it is not a renderer performance benchmark.*
+
+This is a work-in-progress demonstration of the two-player gameplay engine's proposed Vulkan rendering and animation pipeline. Both wrestlers are rendered together with linked move animations, providing a foundation for future two-player gameplay, grappling and contact synchronization. The animation playback is currently hard-locked and synchronized to the original **30 FPS** timing. Full interactive gameplay and integration of this renderer into the recompiled game remain future work; the published RECOMP build still uses its existing rendering path.
+
+### Current model and animation baseline
+
+| Feature | Current baseline |
+| --- | --- |
+| Wrestlers | Two simultaneously rendered models |
+| Animation timing | Locked to 30 FPS, synchronized between wrestlers |
+| Skeletal detail | Approximately 26–27 joints per wrestler |
+| Geometry | Approximately 700–800 polygons per wrestler |
+
+The joint and polygon counts are the reported current model baseline; individual model and costume variations have not all been independently audited.
+
+### Planned rendering and skeletal optimizations
+
+- Concentrate additional joints and polygons around areas where they preserve visible detail and improve movement, including the shoulders, elbows, torso, hips and knees, while reducing unnecessary joint and mesh complexity in less demanding areas.
+- Refine skinning, joint weights and muscle deformation for more concentrated, natural-looking muscle movement and smoother articulation.
+- Target **60 FPS and above** for rendering and interpolated animation playback while preserving the original 30 FPS animation timing and synchronized contact between the two wrestlers.
+- Investigate an enhanced body rig with mapping for **up to 360 joints** on stronger hardware, together with scalable geometry and skeletal detail. This is a long-term research target, not the joint count of the original PlayStation models or a currently implemented feature.
+
+The higher-detail meshes, expanded rigs, muscle deformation and 60+ FPS animation presentation are planned enhancements; their feasibility and performance must be established through profiling and testing.
+
+
 ## Function-key hotkeys (Windows build)
 
 These are host-side shortcuts, not original PS1 controller commands.
