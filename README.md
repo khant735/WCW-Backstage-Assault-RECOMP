@@ -245,6 +245,12 @@ The original PlayStation wrestler texture atlas is limited to **256 × 256** pix
 
 [Latest 1024 × 1024 texture atlases](https://github.com/khant735/WCW-Backstage-Assault-Save-Editor/tree/main/resources/texture-replacements/Booker-T/1024) · [Face close-up comparison](https://raw.githubusercontent.com/khant735/WCW-Backstage-Assault-Save-Editor/0a2fa03f7cc52bd5689a5efcf28f76980c142f99/resources/texture-replacements/Booker-T/face-preview-1024.png) · [Full-body OBJ previews](https://raw.githubusercontent.com/khant735/WCW-Backstage-Assault-Save-Editor/0a2fa03f7cc52bd5689a5efcf28f76980c142f99/resources/texture-replacements/Booker-T/preview-1024.png)
 
+**Additional enhanced red-costume model preview (14 December 2026)**
+
+![Booker T front-facing T-pose with the enhanced red flame costume, full moustache and white nasal tape](docs/images/booker-t/enhanced-red-model-preview.png)
+
+*User-supplied model-preview screenshot showing the revised facial features, skin shading, red and yellow flame artwork, gloves and boot details on the original low-polygon model.*
+
 **Development status:** These are experimental replacement textures, checked against the user-exported original OBJ models with their existing UV coordinates; they are not yet integrated into, or verified in, the native RECOMP game's renderer. The original model geometry is unchanged, so improvements to the physical shape of the head and longer hairstyles would require separate mesh work. Both the original atlases and enhanced replacements are shown for comparison.
 
 ### Wrestler visual evolution showcases
