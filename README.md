@@ -12,6 +12,8 @@ The dated findings and experimental milestones below are ordered by **research d
 
 ### 2026-12-25 — Doomsday Cage: first 3D mockup (WIP)
 
+**Happy Xmas 2026! 🎄🎅**
+
 The **unused steel cage asset from WCW Mayhem** has been reused and adapted into a three-tier **Doomsday Cage**, based on the structure featured at **WCW Uncensored 1996**. The existing cage model and chain-link textures provided the starting point; additional cage levels, internal separation, exterior scaffolding, black steel staircases, wooden upper landings and access openings were reconstructed for this mockup.
 
 These renders document the **first mockup design**, before further visual corrections and historical accuracy adjustments. The middle tier is divided into two compartments with a connecting doorway, and the external scaffolds provide access to the upper levels and roof. Proportions, stair and doorway details remain provisional. This is **not yet a playable Backstage Assault arena**: collision, traversal, interactive doors, match rules and in-game testing are still outstanding.
@@ -23,8 +25,6 @@ These renders document the **first mockup design**, before further visual correc
 | Front three-quarter view | Side elevation and access doors |
 | --- | --- |
 | ![Doomsday Cage initial mockup — front three-quarter view](doomsday-cage-mockup-front-three-quarter-view.jpg) | ![Doomsday Cage initial mockup — side elevation](doomsday-cage-mockup-side-elevation.jpg) |
-
-**Happy Xmas 2026! 🎄**
 
 ## Two-player gameplay engine — Vulkan prototype (14 December 2026)
 
