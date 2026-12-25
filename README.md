@@ -10,6 +10,20 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-25 — Tower of Doom: first 3D mockup (WIP)
+
+**Happy Xmas 2026! 🎄🎅**
+
+The **unused steel cage asset from WCW Mayhem** has been reused and adapted into a three-tier **Tower of Doom** variant. The original cage geometry and chain-link textures provided the starting point, with progressively smaller cages stacked above the largest base cage. Unlike the equal-width Doomsday Cage mockup, the Tower of Doom has a stepped silhouette.
+
+The base cage is designed to fit inside the ring, in front of the ropes. Two external angled ladders rise from the ground to the first and second cage roofs respectively, with a short rung overhang above each destination. There are no internal ladders or openings between the cage floors in this mockup.
+
+This render shows the **first 3D mockup design**, before further visual corrections and historical accuracy adjustments. It is an experimental model, not yet a playable Backstage Assault arena; collision, climbing, traversal, match rules and in-game testing remain outstanding.
+
+![Tower of Doom initial 3D mockup — three-quarter view](tower-of-doom-mockup-three-quarter-view.jpg)
+
+*Three-quarter view of the stepped triple cage and external ladders.*
+
 ### 2026-12-25 — Doomsday Cage: first 3D mockup (WIP)
 
 **Happy Xmas 2026! 🎄🎅**
