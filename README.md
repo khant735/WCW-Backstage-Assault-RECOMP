@@ -474,6 +474,22 @@ AI-generated arena concepts, not implemented gameplay. Backstage Assault already
 
 The Tower of Doom concept uses lightweight tubular framing, angled ladders and visible structural sway inspired by the original footage. The Doomsday Cage uses a rectangular scaffold-like tower with fighting compartments, while the Triple Cage uses progressively smaller heavy-truss enclosures. Historical dimensions and exact access geometry remain approximate.
 
+### 2026-12-25 — Doomsday Cage: first 3D mockup (WIP)
+
+The **unused steel cage asset from WCW Mayhem** has been reused and adapted into a three-tier **Doomsday Cage**, based on the structure featured at **WCW Uncensored 1996**. The existing cage model and chain-link textures provided the starting point; additional cage levels, internal separation, exterior scaffolding, black steel staircases, wooden upper landings and access openings were reconstructed for this mockup.
+
+These renders document the **first mockup design**, before further visual corrections and historical accuracy adjustments. The middle tier is divided into two compartments with a connecting doorway, and the external scaffolds provide access to the upper levels and roof. Proportions, stair and doorway details remain provisional. This is **not yet a playable Backstage Assault arena**: collision, traversal, interactive doors, match rules and in-game testing are still outstanding.
+
+| Front elevation | Elevated three-quarter view |
+| --- | --- |
+| ![Doomsday Cage initial mockup — front elevation](doomsday-cage-mockup-front-elevation.jpg) | ![Doomsday Cage initial mockup — elevated three-quarter view](doomsday-cage-mockup-elevated-three-quarter-view.jpg) |
+
+| Front three-quarter view | Side elevation and access doors |
+| --- | --- |
+| ![Doomsday Cage initial mockup — front three-quarter view](doomsday-cage-mockup-front-three-quarter-view.jpg) | ![Doomsday Cage initial mockup — side elevation](doomsday-cage-mockup-side-elevation.jpg) |
+
+**Happy Xmas 2026! 🎄**
+
 ## Proposed WCW World War 3 — Three-Ring Battle Royal
 
 ![WCW World War 3 (1995) — editable Blender arena mockup](WCW_World_War_3_1995_west_arena_mockup.jpg)
