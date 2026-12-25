@@ -16,13 +16,17 @@ The dated findings and experimental milestones below are ordered by **research d
 
 The **unused steel cage asset from WCW Mayhem** has been reused and adapted into a three-tier **Tower of Doom** variant. The original cage geometry and chain-link textures provided the starting point, with progressively smaller cages stacked above the largest base cage. Unlike the equal-width Doomsday Cage mockup, the Tower of Doom has a stepped silhouette.
 
-The base cage is designed to fit inside the ring, in front of the ropes. Two external angled ladders rise from the ground to the first and second cage roofs respectively, with a short rung overhang above each destination. There are no internal ladders or openings between the cage floors in this mockup.
+The base cage is designed to fit inside the ring, in front of the ropes. Two external angled ladders rise from the ground to the first and second cage roofs respectively, with a short rung overhang above each destination.
 
-This render shows the **first 3D mockup design**, before further visual corrections and historical accuracy adjustments. It is an experimental model, not yet a playable Backstage Assault arena; collision, climbing, traversal, match rules and in-game testing remain outstanding.
+**Historical access and traversal (WIP):** Both upper cages had trapdoors, allowing wrestlers to descend through the tiers. One possible route was to reach the top cage using the external ladders and then work downwards through the trapdoors. It remains uncertain whether the middle (second) cage had a separate opening in its side. Logically, an opening would make sense given the ladder leading to that level; without one, wrestlers may have needed to climb the middle cage itself to reach the upper level. The middle-tier opening is therefore a provisional reconstruction detail rather than a confirmed historical feature.
 
-![Tower of Doom initial 3D mockup — three-quarter view](tower-of-doom-mockup-three-quarter-view.jpg)
+These updated renders supersede the initial screenshot and document the revised 3D mockup. It is an experimental model, not yet a playable Backstage Assault arena; collision, climbing, trapdoor interaction, traversal, match rules and in-game testing remain outstanding.
 
-*Three-quarter view of the stepped triple cage and external ladders.*
+![Tower of Doom revised 3D mockup — view 1](Screenshot%202026-12-25%20082744.png)
+
+![Tower of Doom revised 3D mockup — view 2](Screenshot%202026-12-25%20083020.png)
+
+*Updated views of the stepped triple cage and external ladder arrangement.*
 
 ### 2026-12-25 — Doomsday Cage: first 3D mockup (WIP)
 
