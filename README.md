@@ -6,21 +6,25 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 **Credits and research:** The technical approach, build structure, runtime integration ideas and some initial comparisons were informed by [dotGrx/WCW-Mayhem-RECOMP](https://github.com/dotGrx/WCW-Mayhem-RECOMP). That is a separate recompilation project for **WCW Mayhem**, not a port of Backstage Assault; its game-specific function addresses, patches, and assets were not transplanted into this game. Further credit to the authors and contributors of PSXRecomp, SDL3 and OpenBIOS. Refer to their upstream licences.
 
-## Downloads and current build status
+## Research & development log — newest first
 
-| Distribution | Status |
+The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
+
+### 2026-12-25 — Doomsday Cage: first 3D mockup (WIP)
+
+The **unused steel cage asset from WCW Mayhem** has been reused and adapted into a three-tier **Doomsday Cage**, based on the structure featured at **WCW Uncensored 1996**. The existing cage model and chain-link textures provided the starting point; additional cage levels, internal separation, exterior scaffolding, black steel staircases, wooden upper landings and access openings were reconstructed for this mockup.
+
+These renders document the **first mockup design**, before further visual corrections and historical accuracy adjustments. The middle tier is divided into two compartments with a connecting doorway, and the external scaffolds provide access to the upper levels and roof. Proportions, stair and doorway details remain provisional. This is **not yet a playable Backstage Assault arena**: collision, traversal, interactive doors, match rules and in-game testing are still outstanding.
+
+| Front elevation | Elevated three-quarter view |
 | --- | --- |
-| [Latest successful development build (3 December 2026)](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/actions/runs/47198739802) | Commit [`71219c1`](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/commit/71219c162cebf36dbed831d069577bf47baec845): compilation, packaging and artifact upload passed. Download the `WCW-Windows-x64` Actions artifact. |
-| [Published pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) | Older published build; does not necessarily contain the latest F8 changes. |
+| ![Doomsday Cage initial mockup — front elevation](doomsday-cage-mockup-front-elevation.jpg) | ![Doomsday Cage initial mockup — elevated three-quarter view](doomsday-cage-mockup-elevated-three-quarter-view.jpg) |
 
-The linked development package contains both executables, but user testing found that AdvancedOptions.exe cannot start because libunwind.dll is missing. A subsequent static-linking fix resolved the F8 startup issue in user testing. Scanlines and texture filtering are also user-confirmed live. Extract the package before running it and supply your own USA SLUS-01274 disc image. Successful compilation is not proof of gameplay compatibility.
+| Front three-quarter view | Side elevation and access doors |
+| --- | --- |
+| ![Doomsday Cage initial mockup — front three-quarter view](doomsday-cage-mockup-front-three-quarter-view.jpg) | ![Doomsday Cage initial mockup — side elevation](doomsday-cage-mockup-side-elevation.jpg) |
 
-## Implemented features and testing status
-
-- **Previously user-tested:** native Windows gameplay, wired PS4 controller D-pad and left analogue movement, FPS telemetry, F6 scanlines, F7 save-state menu and F9 picture stretching. These observations refer to earlier builds, not a complete regression test of the latest artifact.
-- **Compiled and packaged, awaiting in-game verification:** F8 Advanced Options, live application of selected settings, 240p–2160p resolution presets, and preservation of the selected window height when cycling F9.
-- **Experimental:** widescreen projection, host-side cheats and diagnostic tracing. Extended scene visibility, clipping, HUD and FMV compatibility require testing.
-- **Not implemented or verified:** right-stick manual camera, integration of host options into the original game menu, enhanced wrestler models, new match types and expanded roster. PGXP geometry correction and perspective texture options are disabled in the F8 interface pending verification.
+**Happy Xmas 2026! 🎄**
 
 ## Two-player gameplay engine — Vulkan prototype (14 December 2026)
 
@@ -50,6 +54,21 @@ The joint and polygon counts are the reported current model baseline; individual
 
 The higher-detail meshes, expanded rigs, muscle deformation and 60+ FPS animation presentation are planned enhancements; their feasibility and performance must be established through profiling and testing.
 
+## Downloads and current build status
+
+| Distribution | Status |
+| --- | --- |
+| [Latest successful development build (3 December 2026)](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/actions/runs/47198739802) | Commit [`71219c1`](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/commit/71219c162cebf36dbed831d069577bf47baec845): compilation, packaging and artifact upload passed. Download the `WCW-Windows-x64` Actions artifact. |
+| [Published pre-release v0.15B.3](https://github.com/khant735/WCW-Backstage-Assault-RECOMP/releases/tag/v0.15B.3) | Older published build; does not necessarily contain the latest F8 changes. |
+
+The linked development package contains both executables, but user testing found that AdvancedOptions.exe cannot start because libunwind.dll is missing. A subsequent static-linking fix resolved the F8 startup issue in user testing. Scanlines and texture filtering are also user-confirmed live. Extract the package before running it and supply your own USA SLUS-01274 disc image. Successful compilation is not proof of gameplay compatibility.
+
+## Implemented features and testing status
+
+- **Previously user-tested:** native Windows gameplay, wired PS4 controller D-pad and left analogue movement, FPS telemetry, F6 scanlines, F7 save-state menu and F9 picture stretching. These observations refer to earlier builds, not a complete regression test of the latest artifact.
+- **Compiled and packaged, awaiting in-game verification:** F8 Advanced Options, live application of selected settings, 240p–2160p resolution presets, and preservation of the selected window height when cycling F9.
+- **Experimental:** widescreen projection, host-side cheats and diagnostic tracing. Extended scene visibility, clipping, HUD and FMV compatibility require testing.
+- **Not implemented or verified:** right-stick manual camera, integration of host options into the original game menu, enhanced wrestler models, new match types and expanded roster. PGXP geometry correction and perspective texture options are disabled in the F8 interface pending verification.
 
 ## Function-key hotkeys (Windows build)
 
@@ -473,22 +492,6 @@ AI-generated arena concepts, not implemented gameplay. Backstage Assault already
 | Triple Cage (WarGames 2000: Russo's Revenge) | WCW Monday Nitro — September 4, 2000 | Modified multi-participant championship match: retrieve the belt from above and escape through the bottom cage with it. |
 
 The Tower of Doom concept uses lightweight tubular framing, angled ladders and visible structural sway inspired by the original footage. The Doomsday Cage uses a rectangular scaffold-like tower with fighting compartments, while the Triple Cage uses progressively smaller heavy-truss enclosures. Historical dimensions and exact access geometry remain approximate.
-
-### 2026-12-25 — Doomsday Cage: first 3D mockup (WIP)
-
-The **unused steel cage asset from WCW Mayhem** has been reused and adapted into a three-tier **Doomsday Cage**, based on the structure featured at **WCW Uncensored 1996**. The existing cage model and chain-link textures provided the starting point; additional cage levels, internal separation, exterior scaffolding, black steel staircases, wooden upper landings and access openings were reconstructed for this mockup.
-
-These renders document the **first mockup design**, before further visual corrections and historical accuracy adjustments. The middle tier is divided into two compartments with a connecting doorway, and the external scaffolds provide access to the upper levels and roof. Proportions, stair and doorway details remain provisional. This is **not yet a playable Backstage Assault arena**: collision, traversal, interactive doors, match rules and in-game testing are still outstanding.
-
-| Front elevation | Elevated three-quarter view |
-| --- | --- |
-| ![Doomsday Cage initial mockup — front elevation](doomsday-cage-mockup-front-elevation.jpg) | ![Doomsday Cage initial mockup — elevated three-quarter view](doomsday-cage-mockup-elevated-three-quarter-view.jpg) |
-
-| Front three-quarter view | Side elevation and access doors |
-| --- | --- |
-| ![Doomsday Cage initial mockup — front three-quarter view](doomsday-cage-mockup-front-three-quarter-view.jpg) | ![Doomsday Cage initial mockup — side elevation](doomsday-cage-mockup-side-elevation.jpg) |
-
-**Happy Xmas 2026! 🎄**
 
 ## Proposed WCW World War 3 — Three-Ring Battle Royal
 
