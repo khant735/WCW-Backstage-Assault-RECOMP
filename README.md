@@ -10,9 +10,30 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-26 — Tower of Doom: historical accuracy revision (V6 WIP)
+
+Four archival screenshots supplied for the research show black chain-link fencing and dark steel posts, blue perimeter edging and structural bracing between the tiers, silver ladders and open mesh platforms. Further review of accounts and footage by the project owner indicates that **the middle cage had no external doorway and both ladders reached the same top-cage entrance level**. The intended route was therefore to enter the top cage and descend through its two upper-tier floor trapdoors.
+
+V6 corrects the earlier mockup based on these observations:
+
+- Black chain-link fencing, black steel uprights and supports, blue inter-tier perimeter beams and diagonal brackets.
+- Open steel mesh elevated floors and roof; both trapdoors have true openings and separate hinged leaves.
+- Both silver external ladders extend from the ground to the upper entrance platform, with three rungs of overhang. The middle cage side opening has been removed; the bottom and top openings remain.
+- The progressively narrower tiers, original Mayhem cage provenance and V5 proportions are retained; V5 and the original textures remain untouched.
+
+The exact colours, mesh pitch, bracing arrangement and roof construction are approximate interpretations of the archival images, not surveyed dimensions. The original 40-foot illustration is a historical reference rather than a calibrated conversion.
+
+**Asset validation:** Both open and closed P3O/PTL exports decode (3,024 vertices, 1,834 quads, six indexed materials, no unmapped faces). OBJ/MTL exports and GLB were checked; Blender 4.3.2 imports 3,668 triangles, ten independently named mesh nodes and two individual trapdoor animations. Both ladder routes and actual hatch openings were checked geometrically. Native game collision, climbing, interactive trapdoor controls, Backstage Assault integration and gameplay are still outstanding.
+
+![Tower of Doom V6 — historically revised native mesh render](tower-of-doom-v6-historical-revision.jpg)
+
+*V6 front and elevated views. Earlier mockups below are retained as historical development records.*
+
 ### 2026-12-25 — Tower of Doom: first 3D mockup (WIP)
 
 **Happy Xmas 2026! 🎄🎅**
+
+*Historical development record: the provisional ladder and middle-doorway layout below is superseded by the 2026-12-26 V6 research above.*
 
 The **unused steel cage asset from WCW Mayhem** has been reused and adapted into a three-tier **Tower of Doom** variant. The original cage geometry and chain-link textures provided the starting point, with progressively smaller cages stacked above the largest base cage. Unlike the equal-width Doomsday Cage mockup, the Tower of Doom has a stepped silhouette.
 
