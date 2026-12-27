@@ -10,44 +10,24 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
-### 2026-12-26 — Tower of Doom: historical accuracy revision (V6 WIP)
+### 2026-12-27 — Tower of Doom: V7 final base model
 
-Four archival screenshots supplied for the research show black chain-link fencing and dark steel posts, blue perimeter edging and structural bracing between the tiers, silver ladders and open mesh platforms. Further review of accounts and footage by the project owner indicates that **the middle cage had no external doorway and both ladders reached the same top-cage entrance level**. The intended route was therefore to enter the top cage and descend through its two upper-tier floor trapdoors.
+The **unused steel cage asset from WCW Mayhem** has been adapted into a three-tier Tower of Doom reconstruction inspired by the NWA Great American Bash 1988 match. V7 is the **final base model** for future gameplay development.
 
-V6 corrects the earlier mockup based on these observations:
+![Tower of Doom V7 — final base model](Screenshot%202026-12-27%20000211.png)
 
-- Black chain-link fencing, black steel uprights and supports, blue inter-tier perimeter beams and diagonal brackets.
-- Open steel mesh elevated floors and roof; both trapdoors have true openings and separate hinged leaves.
-- Both silver external ladders extend from the ground to the upper entrance platform, with three rungs of overhang. The middle cage side opening has been removed; the bottom and top openings remain.
-- The progressively narrower tiers, original Mayhem cage provenance and V5 proportions are retained; V5 and the original textures remain untouched.
+*User-supplied render of the completed base model, showing the black cage structure, internal blue framework, twin silver ladders and suspended white rope.*
 
-The exact colours, mesh pitch, bracing arrangement and roof construction are approximate interpretations of the archival images, not surveyed dimensions. The original 40-foot illustration is a historical reference rather than a calibrated conversion.
+- Three progressively narrower cages, with the base designed to fit inside the ring ropes.
+- Black chain-link fencing, steel posts, supports and exposed roof edging.
+- Blue perimeter edging and structural brackets located inside the second and third cages, rather than on the exposed roofs beneath them.
+- Open steel mesh elevated floors and roof, with two independently hinged floor trapdoors.
+- Two silver external ladders reaching the same top-cage entrance level; no external middle-cage doorway. The bottom exit and top entrance are retained.
+- A white rope or cable suspended inside the third cage, secured to the roof at both ends. Its exact historical purpose is uncertain; it is currently a separate static mesh.
 
-**Asset validation:** Both open and closed P3O/PTL exports decode (3,024 vertices, 1,834 quads, six indexed materials, no unmapped faces). OBJ/MTL exports and GLB were checked; Blender 4.3.2 imports 3,668 triangles, ten independently named mesh nodes and two individual trapdoor animations. Both ladder routes and actual hatch openings were checked geometrically. Native game collision, climbing, interactive trapdoor controls, Backstage Assault integration and gameplay are still outstanding.
+**Asset validation:** V7 contains 3,560 vertices, 2,150 quads and seven textures. P3O/PTL structural parsing, OBJ/MTL and GLB imports, both trapdoor animation channels and ZIP integrity checks passed. Historical dimensions, paint shades and rope attachment positions remain approximate.
 
-![Tower of Doom V6 — historically revised native mesh render](tower-of-doom-v6-historical-revision.jpg)
-
-*V6 front and elevated views. Earlier mockups below are retained as historical development records.*
-
-### 2026-12-25 — Tower of Doom: first 3D mockup (WIP)
-
-**Happy Xmas 2026! 🎄🎅**
-
-*Historical development record: the provisional ladder and middle-doorway layout below is superseded by the 2026-12-26 V6 research above.*
-
-The **unused steel cage asset from WCW Mayhem** has been reused and adapted into a three-tier **Tower of Doom** variant. The original cage geometry and chain-link textures provided the starting point, with progressively smaller cages stacked above the largest base cage. Unlike the equal-width Doomsday Cage mockup, the Tower of Doom has a stepped silhouette.
-
-The base cage is designed to fit inside the ring, in front of the ropes. Two external angled ladders rise from the ground to the first and second cage roofs respectively, with a short rung overhang above each destination.
-
-**Historical access and traversal (WIP):** Both upper cages had trapdoors, allowing wrestlers to descend through the tiers. One possible route was to reach the top cage using the external ladders and then work downwards through the trapdoors. It remains uncertain whether the middle (second) cage had a separate opening in its side. Logically, an opening would make sense given the ladder leading to that level; without one, wrestlers may have needed to climb the middle cage itself to reach the upper level. The middle-tier opening is therefore a provisional reconstruction detail rather than a confirmed historical feature.
-
-These updated renders supersede the initial screenshot and document the revised 3D mockup. It is an experimental model, not yet a playable Backstage Assault arena; collision, climbing, trapdoor interaction, traversal, match rules and in-game testing remain outstanding.
-
-![Tower of Doom revised 3D mockup — view 1](Screenshot%202026-12-25%20082744.png)
-
-![Tower of Doom revised 3D mockup — view 2](Screenshot%202026-12-25%20083020.png)
-
-*Updated views of the stepped triple cage and external ladder arrangement.*
+**Development status:** The base model is finalised, but it is not yet a playable Backstage Assault arena. Future work focuses on collision, climbing, traversal, trapdoor interaction, optional rope physics, match rules and in-game integration.
 
 ### 2026-12-25 — Doomsday Cage: first 3D mockup (WIP)
 
