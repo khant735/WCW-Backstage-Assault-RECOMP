@@ -10,6 +10,13 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V12: consistent ringside fence infill (WIP)
+
+- User screenshot exposed large gaps in the two long ringside fences, inherited from the six-bar V5 side-boundary placeholder; V11 had added dense bars only to the corner connectors.
+- Replaced each sparse section with 28 closely spaced vertical members plus the shared corner post, four ground posts and support feet, with the same 1,500-unit length and positions. All other arena and cage geometry and 19 materials unchanged.
+- P3O/PTL, OBJ/MTL and GLB checks passed; all four GLBs loaded in Godot 4.8. Verified maximum 54-unit bar centre spacing, grounded posts, rail continuity and 528 route clearance samples without overlaps. Native collision not tested.
+- [V12 research and verification](research/2026-12-27-doomsday-cage-v12.md) · [V12 ZIP and renders](https://drive.google.com/file/d/1PYi1s5utH4WiG-PR9fHOOyfwtO98RJsI/view?usp=drivesdk). V11 preserved.
+
 ### 2026-12-27 — Doomsday Cage V11: connected ringside and walkway barricades (WIP)
 
 - Both conventional-ring fences now connect to the corresponding cage walkway barricade via matching right-angle corner sections. Existing fences, ring and seating positions are unchanged.
