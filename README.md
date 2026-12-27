@@ -10,7 +10,14 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
-### 2026-12-27 — Doomsday Cage V14: supplied mat textures and upper-left entrance (WIP)
+### 2026-12-27 — Doomsday Cage V14.1: corrected rear corner entry and target canvas rotation (WIP)
+
+- User clarified the platform belongs at the **rear corner of the original side** (-X, -Z), not across the cage. The same-side front opening is closed, the rear doorway hinges outward, and a narrow connecting aisle now runs between cage wall and scaffold to the platform. Opposite wall and upper-tier geometry unchanged.
+- WCW target canvas rotated another 90° (180° from V13), both P3O UV tables corrected. Both V14 PTLs and HD texture images byte-identical; conventional ring unchanged.
+- P3O/PTL, OBJ/MTL, standard/HD GLB checks passed; all four GLBs loaded in Godot 4.8; 493 coarse clearance samples, zero overlaps. V13 and V14 are retained; V14.1 supersedes V14's incorrect entrance position. PS1 PPF loading issue remains unresolved.
+- [V14.1 research and verification](research/2026-12-27-doomsday-cage-v14-1.md) · [V14.1 ZIP](https://drive.google.com/file/d/11ji-o8ZXM8XoMzExXfW_hFI3Pi2JyYzz/view?usp=drivesdk) · [Corrected mat and rear entrance cutaway](https://drive.google.com/file/d/1F3qfr8rSTdH2jPepn7FMGbhrBXto0joQ/view?usp=drivesdk).
+
+### 2026-12-27 — Doomsday Cage V14: supplied mat textures and initial entrance revision (superseded by V14.1)
 
 - Replaced both V13 canvases with the user-supplied `WCW-mat.webp` and `U-Mat.webp`: full-resolution 1254×1254 PNG maps plus 128×128 8-bit indexed TIMs in the native PTLs. Rotated the cage WCW target UVs 90° to read toward the conventional ring in the supplied overhead view. Conventional ring orientation unchanged.
 - Moved the single external wooden platform and outward-swinging lower doorway to the upper-left corner in that view (+X); the former lower-left opening is closed. Cage-end access walkway mirrored to connect. All other geometry and textures preserved.
