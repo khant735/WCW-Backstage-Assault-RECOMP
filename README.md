@@ -10,6 +10,13 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V14: supplied mat textures and upper-left entrance (WIP)
+
+- Replaced both V13 canvases with the user-supplied `WCW-mat.webp` and `U-Mat.webp`: full-resolution 1254×1254 PNG maps plus 128×128 8-bit indexed TIMs in the native PTLs. Rotated the cage WCW target UVs 90° to read toward the conventional ring in the supplied overhead view. Conventional ring orientation unchanged.
+- Moved the single external wooden platform and outward-swinging lower doorway to the upper-left corner in that view (+X); the former lower-left opening is closed. Cage-end access walkway mirrored to connect. All other geometry and textures preserved.
+- Static P3O/PTL, OBJ/MTL, standard/HD GLB validation passed, including both UV packet tables, wall closure and step bounds. All four GLBs imported in Godot 4.8; 474 coarse clearance samples, zero overlaps. V13 assets retained. **The failed V13 PS1 PPF remains unresolved; V14 is an asset revision, not a tested playable patch.**
+- [V14 research and verification](research/2026-12-27-doomsday-cage-v14.md) · [V14 ZIP with four rendered previews](https://drive.google.com/file/d/1V0OqIsjTjHsIWgAxQ-EUtl3qDWorDZyQ/view?usp=drivesdk).
+
 ### 2026-12-27 — Doomsday Cage V13: centred conventional ring and native Mayhem Uncensored entrance (WIP)
 
 - Both seating banks now match the full 2,200-unit straight ringside fence span (Z=3550–5750). Conventional ring, ropes and turnbuckles moved 350 units toward the cage, centring the apron between fence ends. All fences and standalone cage unchanged.
