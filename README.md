@@ -10,6 +10,13 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V13: centred conventional ring and native Mayhem Uncensored entrance (WIP)
+
+- Both seating banks now match the full 2,200-unit straight ringside fence span (Z=3550–5750). Conventional ring, ropes and turnbuckles moved 350 units toward the cage, centring the apron between fence ends. All fences and standalone cage unchanged.
+- Generic entrance replaced by the user-supplied Mayhem high-detail Uncensored entrance (`uncensrh.p3o` / `uncensrh.ptl`): original stage, skyline, barrels, ramp and two screen surfaces. Ten frames decoded from `uncensrd.psh`; frame 1 shown statically, not animated playback. Original source preserved; stage scale/placement estimated and 1999 game design not proof of 1996 stage geometry.
+- P3O/PTL, OBJ/MTL and standard/HD GLB validation passed, all four GLBs imported in Godot 4.8. 474 coarse route samples, zero overlaps. Native collision and gameplay untested.
+- [V13 research and verification](research/2026-12-27-doomsday-cage-v13.md) · [V13 ZIP and renders](https://drive.google.com/file/d/1Xee9NDVJS8vZycnA6INd8AgPGLVy1oOG/view?usp=drivesdk). V12 preserved.
+
 ### 2026-12-27 — Doomsday Cage V12: consistent ringside fence infill (WIP)
 
 - User screenshot exposed large gaps in the two long ringside fences, inherited from the six-bar V5 side-boundary placeholder; V11 had added dense bars only to the corner connectors.
