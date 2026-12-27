@@ -10,6 +10,18 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V4: single entry step and two-ring layout (WIP)
+
+The Uncensored 1996 Doomsday Cage research now has two independently exported models: a standalone cage with one raised entry step, and a separate arena-layout proxy with an uncaged ring down the aisle. This follows the user's footage observation of a single step instead of conventional multi-tread ringside steps. The existence of the separated rings is corroborated by [TJR Wrestling](https://tjrwrestling.net/review/a-collective-review-of-wcw-uncensored-1996-doomsday-cage-by-lance-augustine/) and [411Mania](https://411mania.com/wrestling/leightys-retro-review-wcw-uncensored-1996/); the cage architecture is visible in [archival stills](https://www.sportskeeda.com/wwe/6-gimmick-some-lovin-the-doomsday-cage-match). The full-event [video](https://www.youtube.com/watch?v=NnTkBOQJ9Co) was located but playback could not be inspected independently.
+
+- V3 Ground Floor Fix remains unchanged: its 6,160 vertices, 3,356 quads, six textures, all seven static door leaves, 12 stair flights and upper landings are retained in V4.
+- A single black steel step is added at one existing doorway. Its +X placement, 65-unit height, 380-unit width and 400-unit depth are provisional model dimensions, not historical measurements.
+- The second uncaged ring is placed 5,000 model units away, centre-to-centre; orientation and separation remain estimates. A simple shared floor is included, not a reconstructed venue shell.
+- Standalone: **6,168 vertices / 3,362 quads / 6,724 triangles**. Two-ring scene: **6,312 vertices / 3,470 quads / 6,940 triangles**. P3O, PTL, OBJ/MTL and GLB structural checks passed, both GLBs imported and instantiated in Godot 4.8, and ZIP integrity passed. Existing PTL and textures are byte-identical to V3.
+- Static geometry only; not yet native Backstage Assault V3O or a playable match. Collision, traversal, ropes, doors and match logic remain untested.
+
+[Detailed V4 research, source evidence, estimated dimensions and validation notes](research/2026-12-27-doomsday-cage-v4.md).
+
 ### 2026-12-27 — Tower of Doom: V7 final base model
 
 The **unused steel cage asset from WCW Mayhem** has been adapted into a three-tier Tower of Doom reconstruction inspired by the NWA Great American Bash 1988 match. V7 is the **final base model** for future gameplay development.
