@@ -10,6 +10,18 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V5: Uncensored 1996 entrance stage and arena layout (WIP)
+
+A newly supplied archival photograph shows the three-tier cage at the end of a straight barricaded walkway, with yellow ring ropes, a blue apron, exterior scaffold platforms and floor-level lighting. The user's additional observation places the conventional ring nearer the entrance stage and TitanTron, with wrestlers passing that ring before reaching the Doomsday Cage.
+
+- V5 models an unbranded provisional entrance stage and screen beyond the conventional ring, a route past Ring 1, the long straight barricaded aisle, and Ring 2 inside the cage.
+- Adds physical silver rail panels, simplified empty seating banks, floor and lighting proxies. Yellow rope and blue apron materials are applied to both rings (the caged ring's colours are visible in the photo; Ring 1's colours are an estimate).
+- Standalone cage: **6,168 vertices / 3,362 quads / 6,724 triangles**. Expanded arena: **8,120 vertices / 4,702 quads / 9,404 triangles**. Both have 13 material slots, preserving the original six TIM payloads and PNGs. V4 cage geometry and the single entry step are unchanged.
+- P3O/PTL, OBJ/MTL and GLB checks passed; both GLBs independently imported and instantiated in Godot 4.8. Two rendered viewpoints were generated from the actual GLB in Blender 4.3.2. The coarse route clearance proxy checked 607 samples with no overlaps; native collision and gameplay are not yet implemented or tested.
+- Stage design, TitanTron appearance, passage side, seating dimensions, scaffold proportions, cage entrance orientation and ring spacing are all provisional. The photograph does not independently establish the stage or second ring position. The venue shell and audience are not reconstructed.
+
+[Detailed V5 research, layout assumptions, model validation and reproduction notes](research/2026-12-27-doomsday-cage-v5.md).
+
 ### 2026-12-27 — Doomsday Cage V4: single entry step and two-ring layout (WIP)
 
 The Uncensored 1996 Doomsday Cage research now has two independently exported models: a standalone cage with one raised entry step, and a separate arena-layout proxy with an uncaged ring down the aisle. This follows the user's footage observation of a single step instead of conventional multi-tread ringside steps. The existence of the separated rings is corroborated by [TJR Wrestling](https://tjrwrestling.net/review/a-collective-review-of-wcw-uncensored-1996-doomsday-cage-by-lance-augustine/) and [411Mania](https://411mania.com/wrestling/leightys-retro-review-wcw-uncensored-1996/); the cage architecture is visible in [archival stills](https://www.sportskeeda.com/wwe/6-gimmick-some-lovin-the-doomsday-cage-match). The full-event [video](https://www.youtube.com/watch?v=NnTkBOQJ9Co) was located but playback could not be inspected independently.
