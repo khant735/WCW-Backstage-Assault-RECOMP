@@ -17,6 +17,14 @@ The dated findings and experimental milestones below are ordered by **research d
 - P3O/PTL, OBJ/MTL and standard/HD GLB validation passed, all four GLBs imported in Godot 4.8. 474 coarse route samples, zero overlaps. Native collision and gameplay untested.
 - [V13 research and verification](research/2026-12-27-doomsday-cage-v13.md) · [V13 ZIP and renders](https://drive.google.com/file/d/1Xee9NDVJS8vZycnA6INd8AgPGLVy1oOG/view?usp=drivesdk). V12 preserved.
 
+**V13 arena overview — reconstructed two-ring layout, centred conventional ring, shortened seating banks and original Mayhem Uncensored entrance.**
+
+![V13 arena overview with Doomsday Cage, conventional ring, seating, connected fencing and entrance stage](docs/images/doomsday-cage/v13-arena-overview.webp)
+
+**V13 cage entrance detail — three-tier cage, single external wooden step, separate ring canvases and connected walkway barricades.**
+
+![V13 Doomsday Cage entrance and walkway detail](docs/images/doomsday-cage/v13-cage-entrance-detail.webp)
+
 ### 2026-12-27 — Doomsday Cage V12: consistent ringside fence infill (WIP)
 
 - User screenshot exposed large gaps in the two long ringside fences, inherited from the six-bar V5 side-boundary placeholder; V11 had added dense bars only to the corner connectors.
