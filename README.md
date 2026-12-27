@@ -10,6 +10,13 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V9: ring orientation and single ground-floor entrance (WIP)
+
+- Conventional ring rotated 90° clockwise in plan, with canvas UVs, native Mayhem ring body, turnbuckles and ropes moving together about its unchanged centre.
+- Removed the first-tier right-hand gate and its frame, replacing the opening with uninterrupted full-height chain-link mesh. Left entrance, external wooden step, upper-tier doors and cage ring remain unchanged.
+- All 19 PTL materials unchanged. P3O/PTL, OBJ/MTL, standard and HD GLB checks passed; four GLBs imported in Godot 4.8. Static construction only, native gameplay and collision not yet tested.
+- [V9 research and verification](research/2026-12-27-doomsday-cage-v9.md) · [V9 ZIP and four rendered previews](https://drive.google.com/file/d/1iLyrmyC3g4uNkp46Fyk1xmg7-23TuUXQ/view?usp=drivesdk). V8 preserved.
+
 ### 2026-12-27 — Doomsday Cage V8: corrected door hinge, native Mayhem ring geometry and historical mats (WIP)
 
 - Lower doorway hinge moved to the opposite jamb (Z310 instead of Z690); single exterior left-corner wooden step retained. Tight cage/apron fit and the existing two-ring scene preserved.
