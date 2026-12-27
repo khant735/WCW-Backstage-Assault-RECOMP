@@ -10,6 +10,14 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V8: corrected door hinge, native Mayhem ring geometry and historical mats (WIP)
+
+- Lower doorway hinge moved to the opposite jamb (Z310 instead of Z690); single exterior left-corner wooden step retained. Tight cage/apron fit and the existing two-ring scene preserved.
+- Both rings now use the user's supplied Mayhem `ringhigh.p3o` mesh (153 source vertices, 112 quads); all four original corner `tbuckle1.p3o`–`tbuckle4.p3o` models are adapted with red or gold pad textures. Procedural black ropes align to the native pad heights; they are not a native dynamic rope export.
+- New archival reference images guide the angular yellow WCW circle on the cage mat and irregular mixed-case Uncensored lettering with four WCW corner marks on the conventional mat. Both use teal-blue canvas, 128×128 native-style indexed TIM and matching 1024×1024 HD textures. Artwork proportions and exact historic logo lettering remain estimates.
+- 15 of 19 V7 materials remain byte-identical. P3O/PTL, OBJ/MTL and GLB checks passed; standalone 6,537 vertices / 3,616 quads, arena 8,842 vertices / 5,206 quads. All four GLBs loaded in Godot 4.8. Gameplay integration and collision remain untested.
+- [V8 research and verification](research/2026-12-27-doomsday-cage-v8.md) · [V8 ZIP with six rendered previews](https://drive.google.com/file/d/102z5KXzdN5XiSnfxeUO_n_v5I1wYVNuC/view?usp=drivesdk). V7 remains preserved.
+
 ### 2026-12-27 — Doomsday Cage V7: tight apron fit and external left-corner entry (WIP)
 
 The user clarified that the Doomsday Cage tightly surrounded the ring apron and canvas with no intervening arena floor, and the single wooden step was outside the cage at the left corner.
