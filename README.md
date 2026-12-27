@@ -10,6 +10,14 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V15: gate clearance, taller rings and scaffold guardrails (WIP)
+
+- External rear-corner wooden step retained on the original cage side. Raised the gate bottom above the step, added hinge brackets and adjusted the lower stair/landing and cage tiers to give the gate clearance. A sampled 90° swing found no structure intersections, with 125.7 model units minimum sampled overhead clearance.
+- Both ring aprons doubled (130 → 260 units); canvases, turnbuckles and ropes raised together. Ring footprints, canvas orientation and HD/PS1 textures unchanged.
+- Added top and middle guardrails to exposed scaffold landing edges on both sides, leaving stair and cage access open. Historical dimensions remain estimates.
+- P3O/PTL, OBJ/MTL, standard/HD GLB validation, four Godot 4.8 imports and source preservation checks passed. V14.1 retained. This remains static geometry; previous failed PS1 PPF has not been repaired.
+- [V15 research and verification](research/2026-12-27-doomsday-cage-v15.md) · [V15 ZIP with six rendered previews](https://drive.google.com/file/d/1XtVWupom6CjpQ4l_cGi_fG7ykYqe_7E5/view?usp=drivesdk).
+
 ### 2026-12-27 — Doomsday Cage V14.1: corrected rear corner entry and target canvas rotation (WIP)
 
 - User clarified the platform belongs at the **rear corner of the original side** (-X, -Z), not across the cage. The same-side front opening is closed, the rear doorway hinges outward, and a narrow connecting aisle now runs between cage wall and scaffold to the platform. Opposite wall and upper-tier geometry unchanged.
