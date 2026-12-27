@@ -10,6 +10,13 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V10: shorter seating zones and paired ringside barriers (WIP)
+
+- Both seating banks shortened from 5,550 to 3,150 model units, ending before the cage walkway barricades, and moved 740 units closer to the conventional ring.
+- The single side boundary moved beside the conventional ring, shortened to 1,500 units (apron width), and duplicated on the opposite side. Existing cage walkway barriers, entrance route, both rings and standalone cage remain unchanged.
+- All 19 materials preserved. P3O/PTL, OBJ/MTL and GLB checks passed; all four GLBs loaded in Godot 4.8. Coarse route clearance test: 574 samples, zero overlaps. Updated placement remains an estimate; native gameplay/collision not tested.
+- [V10 research and verification](research/2026-12-27-doomsday-cage-v10.md) · [V10 ZIP with rendered arena previews](https://drive.google.com/file/d/1I1I38hBos3qItlFt5We_NnK3U7ADiuBT/view?usp=drivesdk). V9 preserved.
+
 ### 2026-12-27 — Doomsday Cage V9: ring orientation and single ground-floor entrance (WIP)
 
 - Conventional ring rotated 90° clockwise in plan, with canvas UVs, native Mayhem ring body, turnbuckles and ropes moving together about its unchanged centre.
