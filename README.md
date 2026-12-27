@@ -10,6 +10,16 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V16: animated arena lighting (WIP)
+
+V15 is preserved. V16 retains all existing arena geometry and textures, splits the six floor lights into stationary bases and movable heads, and adds four provisional scaffold lights. Separate pivots and emitters support RGB animation and independent/synchronized rotation in the Mayhem Asset Viewer. The scaffold placements and lighting choreography are estimates, not verified historical measurements.
+
+- [Research and validation](research/2026-12-27-doomsday-cage-v16.md)
+- [V16 ZIP](https://drive.google.com/file/d/1RYl7JTsteGoY6WalTuylsL33o7g4XfgX/view?usp=drivesdk) · [Animated preview](https://drive.google.com/file/d/1k8-e1YtMyqgPQzNs6ghMbTEbfoit8hTc/view?usp=drivesdk) · [Render still](https://drive.google.com/file/d/10Iyz5w9wYUBYSBYMuGGSi_SPUGHq62Zj/view?usp=drivesdk)
+- [Mayhem viewer implementation](https://github.com/khant735/WCW-Mayhem-Save-Editor/commit/31adc5ea2442089554bb3e3ae8d9a361aca2d97c) · [Windows CI build](https://github.com/khant735/WCW-Mayhem-Save-Editor/actions/runs/52085688132)
+
+Native P3O/PTL remain static; the optional lighting sidecar is PC-preview-only. No PS1 lighting or PPF fix is claimed.
+
 ### 2026-12-27 — Doomsday Cage V15: gate clearance, taller rings and scaffold guardrails (WIP)
 
 - External rear-corner wooden step retained on the original cage side. Raised the gate bottom above the step, added hinge brackets and adjusted the lower stair/landing and cage tiers to give the gate clearance. A sampled 90° swing found no structure intersections, with 125.7 model units minimum sampled overhead clearance.
