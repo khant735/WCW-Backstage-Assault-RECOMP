@@ -10,12 +10,25 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V6: distinct Uncensored 1996 ring canvases (WIP)
+
+Twelve additional archival footage stills supplied by the user clarify the historical ring appearance. Both rings used black ropes and posts, blue aprons and teal-blue canvases, but different yellow graphics and turnbuckle colours.
+
+- **Ring 1 (conventional):** yellow UNCENSORED centre lettering, four yellow WCW corner marks and twelve red turnbuckle pads.
+- **Ring 2 (Doomsday Cage):** large yellow circular WCW centre mark and twelve gold/yellow pads. The V5 yellow-rope assumption is superseded by the clearer footage.
+- The existing single raised ground entry step now has a wood-plank top over a dark support. Its exact dimensions, plank count, side orientation and the arena distances remain estimates.
+- The cage, scaffold, doors and V5 arena placement remain unchanged. All 13 V5 embedded TIMs and PNGs are retained; six new 64×64 materials are appended. Separate HD GLBs embed 1024×1024 canvas and step textures.
+- Standalone: **6,312 vertices / 3,482 quads / 6,964 triangles**. Arena: **8,408 vertices / 4,942 quads / 9,884 triangles**. P3O/PTL, OBJ/MTL, GLB and ZIP checks passed; all four standard and HD GLBs independently imported and instantiated in Godot 4.8. Standard and HD geometry accessors are byte-identical; 607 sampled route clearance checks found no overlaps.
+- Historical markings are newly drawn approximations, not original production texture scans. Exact lettering, shades, layout dimensions and native collision/gameplay are unverified.
+
+[Detailed V6 evidence and validation](research/2026-12-27-doomsday-cage-v6.md).
+
 ### 2026-12-27 — Doomsday Cage V5: Uncensored 1996 entrance stage and arena layout (WIP)
 
-A newly supplied archival photograph shows the three-tier cage at the end of a straight barricaded walkway, with yellow ring ropes, a blue apron, exterior scaffold platforms and floor-level lighting. The user's additional observation places the conventional ring nearer the entrance stage and TitanTron, with wrestlers passing that ring before reaching the Doomsday Cage.
+A newly supplied archival photograph shows the three-tier cage at the end of a straight barricaded walkway, with what was initially interpreted as yellow ring ropes (corrected to black ropes and gold pads in V6), a blue apron, exterior scaffold platforms and floor-level lighting. The user's additional observation places the conventional ring nearer the entrance stage and TitanTron, with wrestlers passing that ring before reaching the Doomsday Cage.
 
 - V5 models an unbranded provisional entrance stage and screen beyond the conventional ring, a route past Ring 1, the long straight barricaded aisle, and Ring 2 inside the cage.
-- Adds physical silver rail panels, simplified empty seating banks, floor and lighting proxies. Yellow rope and blue apron materials are applied to both rings (the caged ring's colours are visible in the photo; Ring 1's colours are an estimate).
+- Adds physical silver rail panels, simplified empty seating banks, floor and lighting proxies. V5 applied provisional yellow rope and blue apron materials to both rings; V6 supersedes the rope and turnbuckle colours.
 - Standalone cage: **6,168 vertices / 3,362 quads / 6,724 triangles**. Expanded arena: **8,120 vertices / 4,702 quads / 9,404 triangles**. Both have 13 material slots, preserving the original six TIM payloads and PNGs. V4 cage geometry and the single entry step are unchanged.
 - P3O/PTL, OBJ/MTL and GLB checks passed; both GLBs independently imported and instantiated in Godot 4.8. Two rendered viewpoints were generated from the actual GLB in Blender 4.3.2. The coarse route clearance proxy checked 607 samples with no overlaps; native collision and gameplay are not yet implemented or tested.
 - Stage design, TitanTron appearance, passage side, seating dimensions, scaffold proportions, cage entrance orientation and ring spacing are all provisional. The photograph does not independently establish the stage or second ring position. The venue shell and audience are not reconstructed.
