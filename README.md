@@ -10,6 +10,18 @@ An unofficial experimental Windows PC port of **WCW Backstage Assault** (origina
 
 The dated findings and experimental milestones below are ordered by **research date**, newest first. Undated design proposals, reference galleries, software instructions and legal notices remain in their own sections below. Dates of historical WCW matches mentioned in those sections are *event dates*, not research dates.
 
+### 2026-12-27 — Doomsday Cage V7: tight apron fit and external left-corner entry (WIP)
+
+The user clarified that the Doomsday Cage tightly surrounded the ring apron and canvas with no intervening arena floor, and the single wooden step was outside the cage at the left corner.
+
+- Cage mesh footprint reduced from 2,096 × 2,096 to **1,500 × 1,500 model units**, matching the apron perimeter on all four sides and contacting the floor at Y395. All three equal-width tiers retain their elevations; external scaffold bays follow the fitted cage. Caged ring posts, ropes and pads inset 8% horizontally to clear the walls.
+- Relocated the lower left doorway toward the walkway-facing corner and opened its existing leaf outward. The single wood-topped step lies entirely outside the wall and directly meets it. The arena walking route turns toward this left entrance.
+- Both distinct V6 canvases, red/gold pads and all 19 PTL materials/PNGs remain unchanged; conventional ring, stage, seating and barricades also unchanged.
+- Standalone: **6,312 vertices / 3,482 quads / 6,964 triangles**; arena: **8,392 vertices / 4,938 quads / 9,876 triangles**. P3O/PTL, OBJ/MTL, GLB, ZIP and geometry checks passed. All four standard/HD GLBs independently imported and instantiated in Godot 4.8. 574 sampled route clearance checks found zero overlaps.
+- Left is defined from the main walkway facing the cage. Exact doorway offset, step dimensions, scaffold dimensions and historical venue scale remain estimates; native collision and gameplay are not implemented.
+
+[Detailed V7 research and geometry verification](research/2026-12-27-doomsday-cage-v7.md).
+
 ### 2026-12-27 — Doomsday Cage V6: distinct Uncensored 1996 ring canvases (WIP)
 
 Twelve additional archival footage stills supplied by the user clarify the historical ring appearance. Both rings used black ropes and posts, blue aprons and teal-blue canvases, but different yellow graphics and turnbuckle colours.
